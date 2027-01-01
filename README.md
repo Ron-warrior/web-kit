@@ -1,36 +1,203 @@
 # web-kit
 
-Shared tools for the static web apps: leaving-cert-study, leaving-cert-study-rushed
-and English-Read.
+Shared tools for the static web apps: leaving-cert-study,
+leaving-cert-study-rushed and English-Read.
+
+The study apps share one engine folder and had the same search scoring,
+review controls, storage wrappers, print rules and theme scripts copied into
+their components. English-Read had its own storage and settings code. This
+repo holds those pieces once, as small dependency-free ES modules, so a fix
+lands in every site at once.
 
 ## What is in it
 
-- `bin/check-links.mjs` - check every internal `href`/`src` in a built static
-  site points to a real file. Works with a site served under a path prefix
-  (`--base /project/`). Written from the study app's link checker.
-- `tests/selftest.sh` - a fake site, a good build and a broken build.
+| Path | What it does |
+| --- | --- |
+| `bin/check-links.mjs` | CLI: check every internal `href`/`src` in a built static site points to a real file. Works under a path prefix (`--base /project/`). |
+| `lib/link-checker.js` | The same checker as an importable module (`checkSite`, `targetFor`, `extractLinks`, `runCli`). |
+| `lib/search.js` | Search palette logic: terms, scoring, snippets, filters, result list, keyboard movement, recent searches, index loading. |
+| `lib/review.js` | Question bank review controls: spaced review schedule, due checks, rubric marks, weakest-first review queue and counts. |
+| `lib/storage.js` | Safe localStorage/sessionStorage reads and writes, JSON with validators, namespaced keys, settings, debounce, progress export/restore snapshots. |
+| `lib/theme.js` | Theme handling: four named study themes, dark/light/system choice, system-change watching, focus mode. |
+| `styles/print.css` | Shared `@media print` rules (hide controls, white paper, workbook page breaks, printable headers/footers, clean bank printout). |
+| `lib/index.js` | Re-exports every module for `import { ... } from "web-kit"`. |
+| `tests/` | `node --test` suites for every module and the link checker CLI, plus the original shell selftest. |
+
+No dependencies, no build step. Browser modules use only standard JS; the link
+checker uses Node built-ins.
+
+## Install
+
+### As a pinned npm git dependency (study apps)
+
+Add to `engine/app/package.json`:
+
+```json
+{
+  "dependencies": {
+    "web-kit": "github:Ron-warrior/web-kit#<commit>"
+  }
+}
+```
+
+Then import from the package:
+
+```js
+import { searchDocs, searchTerms, snippet, moveActive } from "web-kit/search";
+import { reviewQueue, reviewCounts, setRubricMark } from "web-kit/review";
+import { readJson, writeJson, storageKeys, exportSnapshot } from "web-kit/storage";
+import { applyStudyTheme, readStudyTheme, setStudyTheme } from "web-kit/theme";
+```
+
+CSS can be loaded in `Base.astro` or a layout: `import "web-kit/print.css";`.
+
+### As a vendored copy (no npm install, or English-Read)
+
+Copy `lib/*.js` (and `styles/print.css` if needed) from the kit at a pinned
+commit into the site, for example `engine/app/src/lib/web-kit/` or
+`deploy/assets/web-kit/`, and keep a `WEB_KIT_REV` file with the commit id.
+Import with relative paths. English-Read has no build step, so a vendored copy
+under `deploy/assets/web-kit/` keeps the app fully offline; keep the copies of
+`index.html` identical as its CI requires.
+
+### Link checker
+
+```
+node bin/check-links.mjs --dir dist
+node bin/check-links.mjs --dir deploy --base /leaving-cert-study/
+node bin/check-links.mjs --dir dist --quiet
+```
+
+Without a vendored copy, run it straight from a clone of this repo in CI.
+
+## Modules
+
+### `web-kit/search`
+
+- `searchTerms(query)` - lowercase whitespace terms.
+- `scoreDoc(doc, terms)` - title hit 10, text hit 2 plus up to 4 repeat
+  points. This is the exact score both study apps use.
+- `snippet(doc, terms, {before, after, length})` - text window around the
+  first match. Defaults match the study CommandPalette (45/120/130);
+  `Search.svelte` used 55/150/160 and rushed the palette 40/110/120.
+- `searchDocs(docs, query, {limit, kind, subject, terms})` - filter by
+  kind/subject, require every term in title or text, score, sort by score then
+  title, limit. Empty query returns `[]`.
+- `matchesFilters(doc, {kind, subject})`, `subjectOptions(docs)`.
+- `moveActive(index, length, delta)` - wrapping keyboard movement.
+- `clampActive(index, length)`, `paletteKeyAction(key, {length, index})` -
+  Escape/ArrowUp/ArrowDown/Enter actions.
+- `isEditableTarget(target)` - keeps `/` from firing inside inputs.
+- `readRecent(storage, key, {max, minLength})`,
+  `addRecent(recent, value, {max, minLength, caseInsensitive})`,
+  `rememberRecent(storage, key, value, options)` - recent searches.
+  leaving-cert-study used `lc-cmdk-recent` with `minLength: 2`; rushed used
+  `gk-web-recent-searches` with `caseInsensitive: true`.
+- `loadSearchIndex(url, fetchImpl?)` - fetch and parse `search-index.json`,
+  throwing `Search index returned <status>.`.
+
+### `web-kit/review`
+
+- `questionId(question)` - `<year>-<section>-<number>`.
+- Spaced review (leaving-cert-study):
+  `scheduleReviewState(reviews, id, now?)` (first tick, next in 1 day),
+  `addDueReviewState(reviews, id, now?)` (quick recall, due now),
+  `markReviewedState(reviews, id, now?)` (double interval, max 60 days),
+  `clearReviewState(reviews, id)`, `isReviewDue(review, now?)`,
+  `isReviewDueWithin(review, now?, days = 7)`.
+- Marks and queue (both apps, rushed queue):
+  `markedTotal(question, marks, id?)`,
+  `setRubricMark(marks, question, index, checked, id?)` returning
+  `{marks, complete}`,
+  `reviewRank(question, marks, id?)` (0 below full, 1 fresh, 2 full),
+  `reviewQueue(questions, marks, qid?)`, `reviewCounts(questions, marks, qid?)`.
+- All state functions are pure and return a new object (or the same object
+  when nothing changes), so Svelte assignments behave the same as before.
+
+### `web-kit/storage`
+
+Every function accepts a Storage-like object (or `null`) and never throws when
+storage is missing, full or blocked.
+
+- `getStorage(kind?, root?)`, `readRaw`, `writeRaw`, `removeRaw`.
+- `readJson(storage, key, fallback, {validate})` - bad JSON and rejected
+  values return the fallback; `writeJson`,
+  `writeJsonIfNotEmpty` (removes empty maps/lists/strings).
+- `storageKeys(storage, prefix?)` - sorted matching keys (works with the real
+  localStorage and with plain fakes).
+- `namespaced(prefix, ...parts)` - key builder.
+- `readSettings(storage, key, defaults)` / `writeSettings(...)` - merge a
+  saved object over defaults, ignoring non-objects.
+- `debounce(fn, ms)` - with `cancel()` and `flush()`.
+- `exportSnapshot(storage, {prefix, version, now})` - version 1 progress file
+  `{version, exportedAt, data}` or `null` when empty.
+- `parseSnapshot(input, {prefix, version})` - validates a file and returns
+  `[key, value]` string pairs; throws the same user-facing messages as the
+  ProgressManager import.
+- `restoreSnapshot(storage, entries)` - writes entries, returns the count.
+
+### `web-kit/theme`
+
+- Four study themes: `STUDY_THEMES`, `normalizeStudyTheme(id)` (`grey` ->
+  `grey-dark`, unknown -> `dark`), `readStudyTheme(storage, key?)`,
+  `applyStudyTheme(doc, id, {storage, key, persist})` (root `data-theme`,
+  `data-study-theme`, `data-palette`, `theme-color` meta, picker buttons and
+  toggle label), `setStudyTheme(...)`.
+- Dark/light/system choice:
+  `readThemeChoice(storage, key?)`, `resolveTheme(choice, prefersLight)`,
+  `nextThemeChoice(choice)` (dark -> light -> system -> dark),
+  `applyThemeChoice(doc, choice, prefersLight, {storage, key, persist})`,
+  `paintThemeChoiceToggle(button, {choice, resolvedTheme})`,
+  `toggleThemeChoice(doc, {storage, key, prefersLight})`,
+  `systemPrefersLight(win)`, `watchSystemTheme(win, onChange)`.
+- Focus mode: `readFocus(storage, key?)`,
+  `applyFocus(doc, on, {storage, key, persist})`,
+  `toggleFocus(doc, {storage, key})`.
+
+### `web-kit/link-checker` and `styles/print.css`
+
+- `checkSite({dir, base, cwd})` returns
+  `{ok, dist, base, files, checked, missing, skipped}`; throws for a missing
+  folder or a folder with no HTML.
+- `runCli(argv, {stdout, stderr, cwd})` returns an exit code.
+- Double-quoted links are checked; single-quoted links are reported as notes
+  (same as the original study checker). External links, fragments and
+  protocol-relative links are skipped.
+- `styles/print.css` collects the print rules from `base.css`, `app.css` and
+  `features.css`. Load it last; it only contains `@media print` rules, so
+  screen rendering does not change.
+
+## Adoption map (what is duplicated where)
+
+| Site | Duplicated code | Use from web-kit |
+| --- | --- | --- |
+| leaving-cert-study | `engine/app/scripts/check-links.mjs` | `bin/check-links.mjs` / `lib/link-checker.js` |
+| leaving-cert-study | `components/CommandPalette.svelte` scoring, snippet, recent key, keyboard wrap; `components/Search.svelte` scoring, snippet, filters | `web-kit/search` |
+| leaving-cert-study | `components/Bank.svelte` `scheduleReview`, `markReviewed`, `clearReview`, `addRecallToReview`, `dueReviews`, `weekReviews`, `markedTotal`, `setMark` | `web-kit/review` |
+| leaving-cert-study | `components/ProgressManager.svelte` `try/catch` storage reads/writes, `exportProgress`, `importProgress`, `readEntries` prefix scan | `web-kit/storage` |
+| leaving-cert-study | `layouts/Base.astro` theme/focus inline script; `components/CommandPalette.svelte` `toggleFocus` | `web-kit/theme` |
+| leaving-cert-study | `styles/{base,app,features}.css` `@media print` blocks | `styles/print.css` |
+| leaving-cert-study-rushed | `engine/app/scripts/check-links.mjs` | `bin/check-links.mjs` |
+| leaving-cert-study-rushed | `components/CommandPalette.svelte` scoring, snippet, `RECENT_KEY` recents, keyboard wrap; `components/Search.svelte` scoring, snippet, filters | `web-kit/search` |
+| leaving-cert-study-rushed | `components/Bank.svelte` `reviewRank`, `reviewQueue`, `reviewCounts`, `markedTotal`, `setMark` | `web-kit/review` |
+| leaving-cert-study-rushed | `components/ProgressManager.svelte` storage wrappers, `readEntries`, export/import snapshot | `web-kit/storage` |
+| leaving-cert-study-rushed | `layouts/Base.astro` dark/light/system script and cycle toggle | `web-kit/theme` |
+| leaving-cert-study-rushed | `styles/{base,app}.css` `@media print` blocks | `styles/print.css` |
+| English-Read | `index.html` `slowreader_text` / `slowreader_settings_v1` reads and writes, debounce of the saved text, settings JSON validation | `web-kit/storage` |
+| English-Read | (optional) print rules for the reader page | `styles/print.css` |
+
+## Test
+
+```
+npm test            # node --test tests/*.test.mjs + tests/selftest.sh
+bash tests/selftest.sh
+```
+
+Needs Node 20 or newer. Tests use only `node:test`, `node:assert/strict` and
+temporary folders.
 
 ## What does not belong here
 
-- Astro, Svelte or page code.
-- Content: subjects, notes, questions, audio.
-
-## Use it
-
-```
-# after npm run build
-node /path/to/web-kit/bin/check-links.mjs --dir dist
-
-# served under a prefix
-node /path/to/web-kit/bin/check-links.mjs --dir deploy --base /leaving-cert-study/
-```
-
-Or copy `bin/check-links.mjs` into the app, as the study app does.
-
-## Status
-
-- leaving-cert-study-rushed: has its own copy in `engine/app/scripts/check-links.mjs`.
-  It is the source of this tool.
-- leaving-cert-study: not adopted. Same engine folder layout, so it can use the same copy.
-- English-Read: not adopted. Its built site is the `deploy/` folder.
-- `check-links.mjs` is tested here on a fake site and passed.
+- Astro, Svelte or page markup.
+- Content: subjects, notes, questions, audio, generated sites.
+- Build tooling or npm dependencies.

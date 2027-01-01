@@ -1,0 +1,241 @@
+/* Shared print styles for the study apps (leaving-cert-study,
+   leaving-cert-study-rushed). These are the @media print rules that were
+   duplicated across base.css, app.css and features.css, collected in one file.
+   Load it after the app styles. Screen styles are not touched. */
+
+@media print {
+  @page {
+    margin: 16mm;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  #app > main {
+    animation: none !important;
+  }
+
+  /* Page furniture, controls and overlays never print. */
+  .site-head,
+  .side,
+  .side-menu,
+  .chips,
+  .toolbar,
+  .more,
+  .foot-hint,
+  .icon-btn,
+  .suggest,
+  .float-menu,
+  .readbar,
+  .note-pager,
+  .note-top,
+  .note-side,
+  .demo-bar,
+  .demo-hint,
+  .demos,
+  .read-progress,
+  .note-outline,
+  .bank-summary,
+  .hero-stats,
+  .practice-strip,
+  .foot,
+  .foot-links,
+  .scrim,
+  .skip-link,
+  .note-kicker,
+  .note-kicker-tools,
+  .chapter-toc,
+  .print-head + .chapter-toc,
+  .workbook-actions,
+  .review-banner,
+  .theme-sheet,
+  [data-theme-sheet],
+  .cmdk-launch,
+  .cmdk-backdrop,
+  .bank-search,
+  .bank-filter,
+  .fc-controls,
+  .fc-progress,
+  .fc-actions,
+  .fc-hint {
+    display: none !important;
+  }
+
+  .layout {
+    display: block !important;
+    padding: 0 !important;
+  }
+
+  .col {
+    width: 100% !important;
+    max-width: none !important;
+  }
+
+  .note-shell {
+    max-width: none;
+    padding: 0;
+  }
+
+  .hit,
+  .answer {
+    border-color: #ccc;
+    box-shadow: none;
+    break-inside: avoid;
+  }
+
+  .hit .snippet,
+  .answer p {
+    color: #000;
+  }
+
+  mark {
+    background: transparent;
+    text-decoration: underline;
+  }
+
+  .note-page {
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+    background: #fff;
+    color: #000;
+  }
+
+  .note-page p,
+  .note-page li {
+    color: #000;
+  }
+
+  .note-page h2 {
+    margin-top: 0;
+  }
+
+  .note-page .is-reading {
+    background: none !important;
+    outline: 0 !important;
+  }
+
+  .note-page tr.is-reading > * {
+    background: none !important;
+  }
+
+  .demo {
+    break-inside: avoid;
+  }
+
+  /* Workbook pages start on a new sheet. */
+  .workbook {
+    max-width: none;
+    width: auto;
+    padding: 0;
+  }
+
+  .workbook-head {
+    margin: 0 0 18px;
+    padding: 0 0 12px;
+    border: 0;
+    border-bottom: 2px solid #000;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .workbook-head h1 {
+    margin-top: 0;
+    font-size: 28px;
+  }
+
+  .workbook-head .eyebrow {
+    color: #555;
+  }
+
+  .workbook-chapter {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    break-before: page;
+  }
+
+  .workbook-chapter:first-of-type {
+    break-before: auto;
+  }
+
+  .workbook-chapter > h2 {
+    margin: 0 0 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #999;
+    font-size: 20px;
+  }
+
+  .workbook-chapter > h2 span {
+    font-size: 9px;
+  }
+
+  .workbook-chapter .note-page {
+    border: 0;
+    padding: 0;
+    background: #fff;
+  }
+
+  /* Printed chapter header and footer (visible only in print). */
+  .print-head {
+    display: block !important;
+    margin: 0 0 18px;
+    padding: 0 0 10px;
+    border-bottom: 1px solid #999;
+  }
+
+  .print-head span {
+    display: block;
+    color: #555;
+    font-size: 9px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .print-head strong {
+    display: block;
+    margin: 5px 0 4px;
+    color: #000;
+    font-size: 24px;
+    line-height: 1.15;
+    letter-spacing: -0.4px;
+  }
+
+  .print-foot {
+    display: block !important;
+    margin: 18px 0 0;
+    padding-top: 8px;
+    border-top: 1px solid #ccc;
+    color: #666;
+    font-size: 9px;
+  }
+
+  /* "Print question bank" view: only the clean article list prints. */
+  body.printing-bank .bank-head,
+  body.printing-bank .bank-summary,
+  body.printing-bank .bank-sets,
+  body.printing-bank .bank-search,
+  body.printing-bank .bank-filter,
+  body.printing-bank .topic-panel,
+  body.printing-bank .review-banner,
+  body.printing-bank .recall-panel,
+  body.printing-bank .bank-group,
+  body.printing-bank .section-c-empty,
+  body.printing-bank .more,
+  body.printing-bank .site-head,
+  body.printing-bank .float-menu,
+  body.printing-bank .readbar {
+    display: none !important;
+  }
+
+  body.printing-bank .bank-print {
+    display: block !important;
+  }
+
+  body.printing-bank .bank-print article:last-of-type {
+    break-after: auto;
+  }
+}

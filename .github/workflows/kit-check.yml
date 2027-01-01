@@ -1,0 +1,62 @@
+name: Kit check
+
+on:
+  workflow_call:
+    inputs:
+      kit_commit:
+        description: "40-character web-kit commit to pin"
+        required: true
+        type: string
+      adopter_repo:
+        description: "Adopter repository path, for example Ron-warrior/leaving-cert-study"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  kit-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate inputs
+        env:
+          KIT_COMMIT: ${{ inputs.kit_commit }}
+          ADOPTER_REPO: ${{ inputs.adopter_repo }}
+        run: |
+          set -euo pipefail
+          if [ -z "$ADOPTER_REPO" ]; then
+            echo "::error::adopter_repo input is required" >&2
+            exit 1
+          fi
+          if [[ ! "$KIT_COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::kit_commit must be a 40-character lowercase hex commit: $KIT_COMMIT" >&2
+            exit 1
+          fi
+          echo "adopter repo: $ADOPTER_REPO"
+          echo "pinned web-kit commit: $KIT_COMMIT"
+      - name: Check out web-kit at pinned commit
+        uses: actions/checkout@v4
+        with:
+          repository: Ron-warrior/web-kit
+          ref: ${{ inputs.kit_commit }}
+          path: kit
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify pinned commit and run web-kit checks
+        env:
+          KIT_COMMIT: ${{ inputs.kit_commit }}
+        run: |
+          set -euo pipefail
+          cd kit
+          want="$KIT_COMMIT"
+          got=$(git rev-parse HEAD)
+          echo "wanted web-kit commit: $want"
+          echo "checked-out web-kit commit: $got"
+          if [ "$got" != "$want" ]; then
+            echo "::error::web-kit commit mismatch: expected $want, got $got" >&2
+            exit 1
+          fi
+          node --test tests/*.test.mjs
+          bash tests/selftest.sh

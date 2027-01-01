@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import vm from "node:vm";
 import {
   THEME_STORAGE_KEY,
   FOCUS_STORAGE_KEY,
@@ -19,6 +20,8 @@ import {
   readFocus,
   applyFocus,
   toggleFocus,
+  applyFirstPaintTheme,
+  themeBootstrapScript,
 } from "../lib/theme.js";
 import { FakeStorage, FakeElement, fakeDocument } from "./helpers.mjs";
 
@@ -164,6 +167,135 @@ test("paintThemeChoiceToggle handles a button without a label", () => {
   paintThemeChoiceToggle(button, { choice: "dark", resolvedTheme: "dark" });
   assert.equal(button.getAttribute("aria-pressed"), "true");
   assert.equal(button.getAttribute("aria-label"), "Switch to light mode");
+});
+
+test("applyFirstPaintTheme sets study theme, meta, focus and class without buttons", () => {
+  const { doc, root, meta } = fakeDocument();
+  root.dataset.palette = "stale";
+  const storage = new FakeStorage({ "gk-web-theme": "grey-dark", "gk-web-focus": "on" });
+
+  const state = applyFirstPaintTheme(doc, { mode: "study", storage });
+  assert.deepEqual(state, { theme: "dark", studyTheme: "grey-dark", focus: true });
+  assert.equal(root.dataset.theme, "dark");
+  assert.equal(root.dataset.studyTheme, "grey-dark");
+  assert.equal(root.dataset.palette, "grey");
+  assert.equal(root.dataset.focus, "on");
+  assert.equal(root.classList.contains("focus-reading"), true);
+  assert.equal(meta.getAttribute("content"), "#0d0d0d");
+
+  // Legacy grey migrates, unknown values fall back to dark, focus off, palette
+  // removed, and blocked storage never throws.
+  const second = fakeDocument();
+  second.root.dataset.palette = "old";
+  const legacy = new FakeStorage({ "gk-web-theme": "grey" });
+  assert.equal(applyFirstPaintTheme(second.doc, { storage: legacy }).studyTheme, "grey-dark");
+  legacy.throwGet = true;
+  const fallback = applyFirstPaintTheme(second.doc, { storage: legacy });
+  assert.deepEqual(fallback, { theme: "dark", studyTheme: "dark", focus: false });
+  assert.equal("palette" in second.root.dataset, false);
+  assert.equal(second.root.dataset.focus, "off");
+  assert.equal(second.root.classList.contains("focus-reading"), false);
+  assert.equal(second.meta.getAttribute("content"), "#0b1220");
+  assert.throws(() => applyFirstPaintTheme(second.doc, { mode: "bogus" }), /Unknown theme mode/);
+});
+
+test("applyFirstPaintTheme handles the dark/light/system choice", () => {
+  const { doc, root } = fakeDocument();
+  const storage = new FakeStorage({ "gk-web-theme": "light", "gk-web-focus": "on" });
+  assert.deepEqual(applyFirstPaintTheme(doc, { mode: "choice", storage }), {
+    theme: "light",
+    choice: "light",
+    focus: true,
+  });
+  assert.equal(root.dataset.theme, "light");
+  assert.equal(root.dataset.themeChoice, "light");
+  assert.equal(root.dataset.focus, "on");
+  assert.equal(root.classList.contains("focus-reading"), true);
+
+  const system = fakeDocument();
+  assert.deepEqual(
+    applyFirstPaintTheme(system.doc, { mode: "choice", storage: new FakeStorage(), prefersLight: true }),
+    { theme: "light", choice: "system", focus: false },
+  );
+  assert.equal(system.root.dataset.theme, "light");
+  assert.equal(system.root.dataset.themeChoice, "system");
+  assert.equal(system.root.classList.contains("focus-reading"), false);
+});
+
+function runBootstrap(script, { storage, prefersLight = false, meta = new FakeElement() } = {}) {
+  const { doc, root } = fakeDocument({ meta });
+  vm.runInNewContext(script, {
+    document: doc,
+    localStorage: storage,
+    window: { matchMedia: () => ({ matches: prefersLight }) },
+  });
+  return { root, meta };
+}
+
+test("themeBootstrapScript study script paints before paint from shared keys", () => {
+  const script = themeBootstrapScript({ mode: "study" });
+  assert.doesNotMatch(script, /\b(import|export)\b/);
+  assert.equal(script.includes("</script"), false);
+  const storage = new FakeStorage({ "gk-web-theme": "grey-light", "gk-web-focus": "on" });
+  const { root, meta } = runBootstrap(script, { storage });
+  assert.equal(root.dataset.theme, "light");
+  assert.equal(root.dataset.studyTheme, "grey-light");
+  assert.equal(root.dataset.palette, "grey-light");
+  assert.equal(root.dataset.focus, "on");
+  assert.equal(root.classList.contains("focus-reading"), true);
+  assert.equal(meta.getAttribute("content"), "#f1f1f1");
+
+  const legacy = runBootstrap(script, { storage: new FakeStorage({ "gk-web-theme": "grey" }) });
+  assert.equal(legacy.root.dataset.studyTheme, "grey-dark");
+  assert.equal(legacy.root.dataset.palette, "grey");
+  assert.equal(legacy.meta.getAttribute("content"), "#0d0d0d");
+
+  const blocked = new FakeStorage();
+  blocked.throwGet = true;
+  const fallback = runBootstrap(script, { storage: blocked });
+  assert.equal(fallback.root.dataset.theme, "dark");
+  assert.equal(fallback.root.dataset.studyTheme, "dark");
+  assert.equal("palette" in fallback.root.dataset, false);
+  assert.equal(fallback.root.dataset.focus, "off");
+  assert.equal(fallback.root.classList.contains("focus-reading"), false);
+  assert.equal(fallback.meta.getAttribute("content"), "#0b1220");
+});
+
+test("themeBootstrapScript choice script resolves dark/light/system and focus", () => {
+  const script = themeBootstrapScript({ mode: "choice" });
+  assert.doesNotMatch(script, /\b(import|export)\b/);
+  assert.equal(script.includes("</script"), false);
+
+  const systemLight = runBootstrap(script, { storage: new FakeStorage(), prefersLight: true });
+  assert.equal(systemLight.root.dataset.theme, "light");
+  assert.equal(systemLight.root.dataset.themeChoice, "system");
+  assert.equal(systemLight.root.dataset.focus, "off");
+  assert.equal(systemLight.root.classList.contains("focus-reading"), false);
+
+  const systemDark = runBootstrap(script, {
+    storage: new FakeStorage({ "gk-web-theme": "bogus", "gk-web-focus": "on" }),
+    prefersLight: true,
+  });
+  assert.equal(systemDark.root.dataset.theme, "light");
+  assert.equal(systemDark.root.dataset.themeChoice, "system");
+  assert.equal(systemDark.root.dataset.focus, "on");
+  assert.equal(systemDark.root.classList.contains("focus-reading"), true);
+
+  const savedDark = runBootstrap(script, {
+    storage: new FakeStorage({ "gk-web-theme": "dark" }),
+    prefersLight: true,
+  });
+  assert.equal(savedDark.root.dataset.theme, "dark");
+  assert.equal(savedDark.root.dataset.themeChoice, "dark");
+
+  const blocked = new FakeStorage();
+  blocked.throwGet = true;
+  const fallback = runBootstrap(script, { storage: blocked, prefersLight: false });
+  assert.equal(fallback.root.dataset.theme, "dark");
+  assert.equal(fallback.root.dataset.themeChoice, "system");
+  assert.equal(fallback.root.dataset.focus, "off");
+  assert.equal(fallback.root.classList.contains("focus-reading"), false);
+  assert.throws(() => themeBootstrapScript({ mode: "nope" }), /Unknown theme mode/);
 });
 
 test("system theme helpers read matchMedia and unsubscribe", () => {

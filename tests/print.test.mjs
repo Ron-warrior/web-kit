@@ -14,9 +14,14 @@ test("print.css contains the shared print rules only inside @media print", () =>
   assert.equal((withoutComments.match(/@media print/g) || []).length, 1);
   assert.equal((css.match(/\{/g) || []).length, (css.match(/\}/g) || []).length);
 
+  // The original study stylesheets hid .demo when printing; keep that rule in
+  // the shared hide list (a local override was easy to miss).
+  assert.match(css, /\.demo,\s*\n\s*\.demo-bar,/);
+
   for (const needle of [
     "@page",
     ".site-head",
+    ".demo,",
     ".cmdk-launch",
     ".cmdk-backdrop",
     ".theme-sheet",

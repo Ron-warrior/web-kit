@@ -153,6 +153,27 @@ storage is missing, full or blocked.
 - Focus mode: `readFocus(storage, key?)`,
   `applyFocus(doc, on, {storage, key, persist})`,
   `toggleFocus(doc, {storage, key})`.
+- First paint (no wrong-theme flash):
+  `applyFirstPaintTheme(doc, {mode, storage, prefersLight, themeKey, focusKey})`
+  sets the root theme/focus attributes and `focus-reading` class synchronously
+  without needing picker buttons. `mode: "study"` is the four named themes;
+  `mode: "choice"` is dark/light/system.
+- `themeBootstrapScript({mode, themeKey, focusKey})` returns a small classic
+  (non-module) script string to inline in `<head>` before the first paint. It
+  reads the same `gk-web-theme` and `gk-web-focus` keys, handles blocked
+  storage, and sets `data-theme`, `data-study-theme` or `data-theme-choice`,
+  `data-palette`, `data-focus`, `focus-reading` and `theme-color`. In Astro:
+
+  ```astro
+  ---
+  import { themeBootstrapScript } from "../lib/web-kit/theme.js";
+  ---
+  <script is:inline set:html={themeBootstrapScript({ mode: "study" })}></script>
+  ```
+
+  Use `mode: "choice"` for leaving-cert-study-rushed. Put it in `<head>`
+  before the stylesheet links or main content so the saved theme and focus
+  state are already on `<html>` when the first frame paints.
 
 ### `web-kit/link-checker` and `styles/print.css`
 
@@ -165,7 +186,9 @@ storage is missing, full or blocked.
   protocol-relative links are skipped.
 - `styles/print.css` collects the print rules from `base.css`, `app.css` and
   `features.css`. Load it last; it only contains `@media print` rules, so
-  screen rendering does not change.
+  screen rendering does not change. It hides `.demo` blocks when printing,
+  matching the original study stylesheets, so adopters do not need a local
+  `.demo` print override.
 
 ## Adoption map (what is duplicated where)
 

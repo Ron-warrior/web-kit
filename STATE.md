@@ -42,19 +42,40 @@ All pass on Node 24 locally (Node 22 in CI). No Android/Rust/QEMU needed.
 
 ## Adopted by
 
-- leaving-cert-study: adoption prepared in this workstream; not yet pushed.
-- leaving-cert-study-rushed: adoption prepared in this workstream; not yet
-  pushed.
-- English-Read: adoption prepared in this workstream; not yet pushed.
+All three sites pin web-kit at `eb418322bb2e3fd4c580d1f5dca3da49c7bf354c`:
 
-(The adoption commits and final state live in the member repos; update this
-list when they land.)
+- **leaving-cert-study** (head `681b013`): vendored `lib/*.js` to
+  `engine/app/src/lib/web-kit/` with `WEB_KIT_REV` and provenance README;
+  palette and search use shared search helpers, Bank/ProgressManager use
+  review/storage, Base uses theme/focus, shared `styles/print.css` loaded
+  last, `scripts/check-links.mjs` wraps shared `runCli`. Verified with
+  `npm run verify`: `astro check` 0 errors, build 49 pages, `check:links`
+  1852 links in 49 HTML files; `npm test` here passed 52 tests + selftest.
+  No browser visual check was run.
+- **leaving-cert-study-rushed** (head `da46320`): vendored `lib/*.js` and
+  `print.css` under `engine/app/src/lib/web-kit/` with `WEB_KIT_REV`; shared
+  search/review/storage/theme/print/link-checker wired in; kept one local
+  print rule (`.demo`) and an inline head storage-key bootstrap for first
+  paint. `npm run check` 0 errors, build 96 pages, `npm run check:links`
+  passed at base `/` and `/leaving-cert-study-rushed/` (3392 links, 96 HTML
+  files), missing-dist failure preserved. No browser visual check.
+- **English-Read** (head `471efb0`): inlined pinned storage helpers
+  (`getStorage`, `readRaw`, `writeRaw`, `readJson`, `writeJson`,
+  `readSettings`, `writeSettings`, `debounce`) into the script with a
+  provenance comment; all three `index.html` copies
+  (`index.html`, `public/index.html`, `deploy/assets/index.html`) remain
+  identical. `node tests/ui-test.mjs` passed; extra VM checks covered saved
+  text/settings restore, debounce timing and corrupt settings defaults. No
+  browser visual check; print CSS was not added because English-Read had no
+  print rules.
 
 ## Commits
 
-Small topical commits in this repo (oldest first):
+Pushed to main; final head `eb418322bb2e3fd4c580d1f5dca3da49c7bf354c`. Small
+topical commits in this repo (oldest first):
 
 - Add shared storage, search, review and theme modules
 - Extract link checker core and add CLI tests
 - Add shared print stylesheet and tests
 - Document modules, adoption map and CI
+- ci: add module and CLI test workflow

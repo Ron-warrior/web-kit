@@ -9,6 +9,8 @@ shell copied into their components. English-Read had its own storage and
 settings code. This repo holds those pieces once, as small dependency-free ES
 modules, so a fix lands in every site at once.
 
+Used by: leaving-cert-study, leaving-cert-study-rushed, English-Read.
+
 ## Use this in 3 steps
 
 1. Pin the kit in your project:

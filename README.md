@@ -9,6 +9,60 @@ shell copied into their components. English-Read had its own storage and
 settings code. This repo holds those pieces once, as small dependency-free ES
 modules, so a fix lands in every site at once.
 
+## Use this in 3 steps
+
+1. Pin the kit in your project:
+
+   ```sh
+   npm install github:Ron-warrior/web-kit#70584b63fab2c449d8ca80f0f48a9c032cd2cc22
+   ```
+
+2. Add `offline.config.json` with your `base`, `manifest`, a unique
+   `sw.cachePrefix` and `precache` rules, then generate the offline files
+   after your site build:
+
+   ```json
+   {
+     "base": "/",
+     "manifest": { "name": "My App", "shortName": "My App" },
+     "sw": { "cachePrefix": "my-app-" },
+     "precache": { "exclude": ["404.html"] }
+   }
+   ```
+
+   ```sh
+   node node_modules/web-kit/bin/offline-assets.mjs \
+     --dir dist --config offline.config.json
+   ```
+
+3. Import `initOfflineUI` from `web-kit/offline` and call
+   `initOfflineUI({ base: "/" })`. Load `web-kit/offline.css`, add
+   `<link rel="manifest" href="/manifest.webmanifest">` to every page, and
+   add the `[data-offline-status]`, `[data-pwa-update]`,
+   `[data-pwa-update-text]` and `[data-pwa-update-refresh]` DOM hooks. Check
+   the offline files and links in CI:
+
+   ```sh
+   node node_modules/web-kit/bin/offline-assets.mjs \
+     --dir dist --config offline.config.json --check
+   node node_modules/web-kit/bin/check-links.mjs --dir dist --base /
+   ```
+
+   For a no-build site, vendor `lib/*.js`, `styles/offline.css`,
+   `bin/offline-assets.mjs` and `bin/check-links.mjs` from the same pinned
+   commit. Keep `bin/` and `lib/` as sibling folders (both CLIs import
+   `../lib/...`), for example under `deploy/assets/web-kit/`. Then run them
+   against your site folder:
+
+   ```sh
+   node deploy/assets/web-kit/bin/offline-assets.mjs \
+     --dir deploy/assets --config offline.config.json
+   node deploy/assets/web-kit/bin/offline-assets.mjs \
+     --dir deploy/assets --config offline.config.json --check
+   node deploy/assets/web-kit/bin/check-links.mjs \
+     --dir deploy/assets --base /
+   ```
+
 ## What is in it
 
 | Path | What it does |

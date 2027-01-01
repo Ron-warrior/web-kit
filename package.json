@@ -1,0 +1,37 @@
+{
+  "name": "web-kit",
+  "version": "0.2.0",
+  "description": "Shared static-site tools for the Leaving Cert study apps and English-Read: link checker, search palette logic, review controls, storage helpers, print styles and theme handling.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Ron-warrior/web-kit.git"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./lib/index.js",
+    "./search": "./lib/search.js",
+    "./review": "./lib/review.js",
+    "./storage": "./lib/storage.js",
+    "./theme": "./lib/theme.js",
+    "./link-checker": "./lib/link-checker.js",
+    "./print.css": "./styles/print.css",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "web-kit-check-links": "./bin/check-links.mjs"
+  },
+  "files": [
+    "bin",
+    "lib",
+    "styles",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test tests/*.test.mjs && bash tests/selftest.sh"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

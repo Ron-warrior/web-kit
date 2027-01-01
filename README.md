@@ -9,7 +9,7 @@ shell copied into their components. English-Read had its own storage and
 settings code. This repo holds those pieces once, as small dependency-free ES
 modules, so a fix lands in every site at once.
 
-Used by: leaving-cert-study, leaving-cert-study-rushed, English-Read.
+Used by: leaving-cert-study, leaving-cert-study-rushed, English-Read, all at 70584b63fab2c449d8ca80f0f48a9c032cd2cc22.
 
 ## Use this in 3 steps
 

@@ -114,21 +114,24 @@ test("three-state theme choice resolves, cycles and persists", () => {
   assert.equal(nextThemeChoice("system"), "dark");
   assert.equal(nextThemeChoice("weird"), "dark");
 
-  const { doc, root } = fakeDocument();
+  const { doc, root, meta } = fakeDocument();
   const storage = new FakeStorage();
   assert.equal(applyThemeChoice(doc, "dark", true, { storage }), "dark");
   assert.equal(root.dataset.theme, "dark");
   assert.equal(root.dataset.themeChoice, "dark");
   assert.equal(storage.getItem(THEME_STORAGE_KEY), "dark");
+  assert.equal(meta.getAttribute("content"), "#0b1220");
 
   assert.equal(applyThemeChoice(doc, "light", false, { storage }), "light");
   assert.equal(root.dataset.theme, "light");
   assert.equal(storage.getItem(THEME_STORAGE_KEY), "light");
+  assert.equal(meta.getAttribute("content"), "#f7f6f2");
 
   assert.equal(applyThemeChoice(doc, "system", true, { storage }), "light");
   assert.equal(root.dataset.theme, "light");
   assert.equal(root.dataset.themeChoice, "system");
   assert.equal(storage.getItem(THEME_STORAGE_KEY), null);
+  assert.equal(meta.getAttribute("content"), "#f7f6f2");
 });
 
 test("toggleThemeChoice cycles and repaints every toggle button", () => {
@@ -200,7 +203,7 @@ test("applyFirstPaintTheme sets study theme, meta, focus and class without butto
 });
 
 test("applyFirstPaintTheme handles the dark/light/system choice", () => {
-  const { doc, root } = fakeDocument();
+  const { doc, root, meta } = fakeDocument();
   const storage = new FakeStorage({ "gk-web-theme": "light", "gk-web-focus": "on" });
   assert.deepEqual(applyFirstPaintTheme(doc, { mode: "choice", storage }), {
     theme: "light",
@@ -211,6 +214,7 @@ test("applyFirstPaintTheme handles the dark/light/system choice", () => {
   assert.equal(root.dataset.themeChoice, "light");
   assert.equal(root.dataset.focus, "on");
   assert.equal(root.classList.contains("focus-reading"), true);
+  assert.equal(meta.getAttribute("content"), "#f7f6f2");
 
   const system = fakeDocument();
   assert.deepEqual(
@@ -220,6 +224,12 @@ test("applyFirstPaintTheme handles the dark/light/system choice", () => {
   assert.equal(system.root.dataset.theme, "light");
   assert.equal(system.root.dataset.themeChoice, "system");
   assert.equal(system.root.classList.contains("focus-reading"), false);
+  assert.equal(system.meta.getAttribute("content"), "#f7f6f2");
+
+  const systemDark = fakeDocument();
+  applyFirstPaintTheme(systemDark.doc, { mode: "choice", storage: new FakeStorage(), prefersLight: false });
+  assert.equal(systemDark.root.dataset.theme, "dark");
+  assert.equal(systemDark.meta.getAttribute("content"), "#0b1220");
 });
 
 function runBootstrap(script, { storage, prefersLight = false, meta = new FakeElement() } = {}) {
@@ -271,6 +281,7 @@ test("themeBootstrapScript choice script resolves dark/light/system and focus", 
   assert.equal(systemLight.root.dataset.themeChoice, "system");
   assert.equal(systemLight.root.dataset.focus, "off");
   assert.equal(systemLight.root.classList.contains("focus-reading"), false);
+  assert.equal(systemLight.meta.getAttribute("content"), "#f7f6f2");
 
   const systemDark = runBootstrap(script, {
     storage: new FakeStorage({ "gk-web-theme": "bogus", "gk-web-focus": "on" }),
@@ -280,6 +291,7 @@ test("themeBootstrapScript choice script resolves dark/light/system and focus", 
   assert.equal(systemDark.root.dataset.themeChoice, "system");
   assert.equal(systemDark.root.dataset.focus, "on");
   assert.equal(systemDark.root.classList.contains("focus-reading"), true);
+  assert.equal(systemDark.meta.getAttribute("content"), "#f7f6f2");
 
   const savedDark = runBootstrap(script, {
     storage: new FakeStorage({ "gk-web-theme": "dark" }),
@@ -287,6 +299,7 @@ test("themeBootstrapScript choice script resolves dark/light/system and focus", 
   });
   assert.equal(savedDark.root.dataset.theme, "dark");
   assert.equal(savedDark.root.dataset.themeChoice, "dark");
+  assert.equal(savedDark.meta.getAttribute("content"), "#0b1220");
 
   const blocked = new FakeStorage();
   blocked.throwGet = true;
@@ -295,6 +308,7 @@ test("themeBootstrapScript choice script resolves dark/light/system and focus", 
   assert.equal(fallback.root.dataset.themeChoice, "system");
   assert.equal(fallback.root.dataset.focus, "off");
   assert.equal(fallback.root.classList.contains("focus-reading"), false);
+  assert.equal(fallback.meta.getAttribute("content"), "#0b1220");
   assert.throws(() => themeBootstrapScript({ mode: "nope" }), /Unknown theme mode/);
 });
 

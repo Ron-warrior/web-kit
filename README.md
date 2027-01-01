@@ -150,6 +150,8 @@ storage is missing, full or blocked.
   `paintThemeChoiceToggle(button, {choice, resolvedTheme})`,
   `toggleThemeChoice(doc, {storage, key, prefersLight})`,
   `systemPrefersLight(win)`, `watchSystemTheme(win, onChange)`.
+  Choice mode also updates the `theme-color` meta tag to the resolved theme
+  colour (`#0b1220` dark, `#f7f6f2` light).
 - Focus mode: `readFocus(storage, key?)`,
   `applyFocus(doc, on, {storage, key, persist})`,
   `toggleFocus(doc, {storage, key})`.
@@ -191,9 +193,11 @@ storage is missing, full or blocked.
   `.demo` print override. It also hides overlays and dialogs (`.palette-backdrop`,
   `.palette`, `.nav-drawer`, `[role="dialog"]`, `[aria-modal="true"]`),
   status and install elements (`.toast`, `.offline-status`, `.pwa-update`,
-  `.install-dock`) and interactive review controls (`.keys-panel`,
-  `.review-note`, `.recall-panel`, `.qjump`, `.qnote`, `.qclear`, `.mock-review`,
-  and all `button`, `input`, `select` and `textarea` elements).
+  `.install-dock`), saved bank sets (`.bank-sets`) and interactive review
+  controls (`.keys-panel`, `.review-note`, `.recall-panel`, `.qjump`, `.qnote`,
+  `.qclear`, `.qbox`, `.qbar`, `.mock-review`, and all `button`, `input`,
+  `select` and `textarea` elements). Question-bank cards, rubric checks, tags
+  and code blocks are flattened to dark text on white paper in every theme.
 
 ## Adoption map (what is duplicated where)
 

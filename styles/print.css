@@ -58,6 +58,7 @@
   .cmdk-backdrop,
   .bank-search,
   .bank-filter,
+  .bank-sets,
   .fc-controls,
   .fc-progress,
   .fc-actions,
@@ -80,6 +81,8 @@
   .recall-panel,
   .qjump,
   .qjump-btn,
+  .qbox,
+  .qbar,
   .qnote-label,
   .qnote,
   .qclear,
@@ -157,6 +160,51 @@
 
   .note-page tr.is-reading > * {
     background: none !important;
+  }
+
+  /* Question bank cards, rubric checks and code blocks print as dark text on
+     white paper in every theme and palette. */
+  .qcard,
+  .qanswer,
+  .topic-panel {
+    background: #fff !important;
+    color: #000 !important;
+    border-color: #ccc !important;
+    box-shadow: none !important;
+  }
+
+  .qprompt,
+  .qcard h4,
+  .qanswer,
+  .qcheck,
+  .qtext,
+  .topic-panel > summary {
+    color: #000 !important;
+  }
+
+  .qmeta,
+  .qscheme summary,
+  .qtimer,
+  .qcheck em,
+  .qdone,
+  .tp-summary,
+  .topic-count,
+  .topic-score {
+    color: #333 !important;
+  }
+
+  .qtag,
+  .qnum {
+    background: #fff !important;
+    color: #000 !important;
+    border-color: #999 !important;
+  }
+
+  .qcode,
+  pre.qcode {
+    background: #fff !important;
+    color: #000 !important;
+    border-color: #ccc !important;
   }
 
   .demo {

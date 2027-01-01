@@ -4,10 +4,10 @@ Shared tools for the static web apps: leaving-cert-study,
 leaving-cert-study-rushed and English-Read.
 
 The study apps share one engine folder and had the same search scoring,
-review controls, storage wrappers, print rules and theme scripts copied into
-their components. English-Read had its own storage and settings code. This
-repo holds those pieces once, as small dependency-free ES modules, so a fix
-lands in every site at once.
+review controls, storage wrappers, print rules, theme scripts and offline
+shell copied into their components. English-Read had its own storage and
+settings code. This repo holds those pieces once, as small dependency-free ES
+modules, so a fix lands in every site at once.
 
 ## What is in it
 
@@ -19,6 +19,10 @@ lands in every site at once.
 | `lib/review.js` | Question bank review controls: spaced review schedule, due checks, rubric marks, weakest-first review queue and counts. |
 | `lib/storage.js` | Safe localStorage/sessionStorage reads and writes, JSON with validators, namespaced keys, settings, debounce, progress export/restore snapshots. |
 | `lib/theme.js` | Theme handling: four named study themes, dark/light/system choice, system-change watching, focus mode. |
+| `lib/offline.js` | Browser offline runtime: versioned service worker registration, offline-ready and new-version state, update prompt binding, plus manifest and service-worker source builders. |
+| `lib/offline-build.js` | Node helper that scans a built site, hashes its files, and writes or checks `manifest.webmanifest` and `sw.js`. |
+| `bin/offline-assets.mjs` | CLI for generating or checking the manifest and service worker from a config file. |
+| `styles/offline.css` | Shared offline-ready and new-version banner styles (screen only). |
 | `styles/print.css` | Shared `@media print` rules (hide controls, white paper, workbook page breaks, printable headers/footers, clean bank printout). |
 | `lib/index.js` | Re-exports every module for `import { ... } from "web-kit"`. |
 | `tests/` | `node --test` suites for every module and the link checker CLI, plus the original shell selftest. |
@@ -47,9 +51,12 @@ import { searchDocs, searchTerms, snippet, moveActive } from "web-kit/search";
 import { reviewQueue, reviewCounts, setRubricMark } from "web-kit/review";
 import { readJson, writeJson, storageKeys, exportSnapshot } from "web-kit/storage";
 import { applyStudyTheme, readStudyTheme, setStudyTheme } from "web-kit/theme";
+import { initOfflineUI } from "web-kit/offline";
+import { generateOfflineAssets, checkOfflineAssets } from "web-kit/offline-build";
 ```
 
-CSS can be loaded in `Base.astro` or a layout: `import "web-kit/print.css";`.
+CSS can be loaded in `Base.astro` or a layout: `import "web-kit/print.css";`
+and `import "web-kit/offline.css";`.
 
 ### As a vendored copy (no npm install, or English-Read)
 
@@ -179,6 +186,47 @@ storage is missing, full or blocked.
   before the stylesheet links or main content so the saved theme and focus
   state are already on `<html>` when the first frame paints.
 
+### `web-kit/offline`, `web-kit/offline-build` and `offline.css`
+
+- `createWebManifest({name, shortName, description, themeColor, base, icons})`
+  builds a small web app manifest. `base` defaults to `./` so relative sites
+  (English-Read) work at any mount point; path prefixes like
+  `/leaving-cert-study/` produce absolute icon and scope URLs.
+- `createServiceWorkerSource({version, precache, cachePrefix, base})` builds
+  a versioned service worker. Install precaches every built page/asset into
+  `<cachePrefix><version>` and does **not** call `skipWaiting()`, so a new
+  deploy waits for the page prompt. The default prefix is derived from `base`
+  (for example `web-kit-study-`); set an explicit `sw.cachePrefix` for each
+  site on a shared origin (`lc-core-`, `lc-rushed-`, `english-read-`) and make
+  sure no prefix is the start of another.
+  Activate deletes only older caches with this site's own prefix and claims
+  open pages, so one site's worker never removes another site's offline files.
+  Navigations are network-first (fresh deploy online, saved page when the
+  network fails); precached static files are cache-first; audio, range
+  requests, non-GET and cross-origin requests pass through.
+- `generateOfflineAssets({outDir, base, manifest, precache, sw, version})`
+  scans the built folder, skips files over 5 MiB, excludes `.map`/`404.html`/
+  media through `precache` patterns, hashes the selected content and writes
+  `manifest.webmanifest` and `sw.js` atomically. `checkOfflineAssets(...)`
+  returns `{ok, manifest, serviceWorker}` when `--check` detects stale files.
+- CLI: `web-kit-offline --dir dist --config offline.config.json` (add
+  `--check` in CI). Config keys: `base`, `manifest`, `sw`, `precache`,
+  `version`. Relative base `./` is for no-build sites; study apps use the
+  deployed base path.
+- `initOfflineUI({base, checkIntervalMs})` registers `sw.js`, listens for
+  `online`/`offline`, shows the shared **offline ready** message once per
+  session and the **offline** banner when the connection drops, and shows the
+  **new version** prompt with a Refresh button when a waiting worker is
+  found. `initOffline(...)` returns the state controller (`getState`,
+  `subscribe`, `applyUpdate`, `checkForUpdate`) for custom UI or tests.
+- Standard DOM hooks: `[data-offline-status]`, `[data-pwa-update]`,
+  `[data-pwa-update-text]`, `[data-pwa-update-refresh]`. `styles/offline.css`
+  styles those elements and is hidden in print.
+- Safety rules: `sw.js` and `manifest.webmanifest` are not precached as
+  assets (the manifest is added explicitly), `404.html` and audio stay online,
+  a new worker waits for the user, old caches are removed only after the new
+  worker activates, and cache cleanup is limited to the site's own prefix.
+
 ### `web-kit/link-checker` and `styles/print.css`
 
 - `checkSite({dir, base, cwd})` returns
@@ -210,15 +258,18 @@ storage is missing, full or blocked.
 | leaving-cert-study | `components/Bank.svelte` `scheduleReview`, `markReviewed`, `clearReview`, `addRecallToReview`, `dueReviews`, `weekReviews`, `markedTotal`, `setMark` | `web-kit/review` |
 | leaving-cert-study | `components/ProgressManager.svelte` `try/catch` storage reads/writes, `exportProgress`, `importProgress`, `readEntries` prefix scan | `web-kit/storage` |
 | leaving-cert-study | `layouts/Base.astro` theme/focus inline script; `components/CommandPalette.svelte` `toggleFocus` | `web-kit/theme` |
+| leaving-cert-study | `astro.config.mjs` PWA plugin, `Base.astro` update toast/offline banner, `features.css` banner rules | `web-kit/offline`, `web-kit/offline-build`, `offline.css`, `scripts/build-offline.mjs` |
 | leaving-cert-study | `styles/{base,app,features}.css` `@media print` blocks | `styles/print.css` |
 | leaving-cert-study-rushed | `engine/app/scripts/check-links.mjs` | `bin/check-links.mjs` |
 | leaving-cert-study-rushed | `components/CommandPalette.svelte` scoring, snippet, `RECENT_KEY` recents, keyboard wrap; `components/Search.svelte` scoring, snippet, filters | `web-kit/search` |
 | leaving-cert-study-rushed | `components/Bank.svelte` `reviewRank`, `reviewQueue`, `reviewCounts`, `markedTotal`, `setMark` | `web-kit/review` |
 | leaving-cert-study-rushed | `components/ProgressManager.svelte` storage wrappers, `readEntries`, export/import snapshot | `web-kit/storage` |
 | leaving-cert-study-rushed | `layouts/Base.astro` dark/light/system script and cycle toggle | `web-kit/theme` |
+| leaving-cert-study-rushed | `astro.config.mjs` PWA plugin and `Base.astro` update registration | `web-kit/offline`, `web-kit/offline-build`, `offline.css`, `scripts/build-offline.mjs` |
 | leaving-cert-study-rushed | `styles/{base,app}.css` `@media print` blocks | `styles/print.css` |
 | English-Read | `index.html` `slowreader_text` / `slowreader_settings_v1` reads and writes, debounce of the saved text, settings JSON validation | `web-kit/storage` |
 | English-Read | (optional) print rules for the reader page | `styles/print.css` |
+| English-Read | no-build page shell, manifest/icons, update banner and service worker | `web-kit/offline`, `web-kit/offline-build`, `offline.css`, `scripts/offline.mjs` |
 
 ## Test
 

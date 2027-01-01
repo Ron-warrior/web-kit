@@ -1,6 +1,6 @@
 # web-kit state
 
-Date: 2027-01-01 (round 3, v0.3.0)
+Date: 2027-01-01 (round 4, v0.3.0)
 
 ## What it does
 
@@ -102,3 +102,32 @@ All three study sites now pin web-kit at
 - Round 3: offline layer, service worker + manifest generation, update prompt
   and safe versioned caching (`e991665` local / `70584b6` remote, package
   0.3.0).
+
+## Round 4 (2027-01-01)
+
+- Docs commit: `c66b3538e17f3aef834b21d36b2126595f4ba866` (local equivalent
+  `5982b5f`). Documentation-only Round 4: adds the short "Use this in 3
+  steps" section to `README.md` and `CHANGELOG.md`; package version remains
+  `0.3.0` and offline runtime code is unchanged.
+- README steps cover: pinned install, manifest `<link>`, all four DOM hooks
+  (`[data-offline-status]`, `[data-pwa-update]`, `[data-pwa-update-text]`,
+  `[data-pwa-update-refresh]`), `initOfflineUI({ base: "/" })`, offline asset
+  generation and `--check`, link check with `--base`, and no-build vendoring of
+  both CLIs with sibling `bin/` and `lib/` folders.
+- Local checks: `npm test` passed 69 tests plus `web-kit selftest passed`;
+  normal npm layout and no-build vendored README commands passed in a
+  temporary site; `git diff --check` clean.
+- `CHANGELOG.md` covers Rounds 1-4.
+- Final Round 4 kit revision before this STATE commit:
+  `c66b3538e17f3aef834b21d36b2126595f4ba866` (the README and CHANGELOG
+  Round 4 docs commit; runtime code is unchanged). This STATE update is
+  pushed through the GitHub integration on top of that revision. Because the
+  STATE commit changes the head and the CI run cannot name its own commit,
+  the final STATE head SHA and the CI run ID/conclusion on that head are
+  recorded in the Round 4 report rather than in this file.
+
+## Adoption (Round 4)
+
+- No adopter re-pin needed in Round 4; leaving-cert-study,
+  leaving-cert-study-rushed and English-Read remain pinned to the Round 3
+  offline-layer revision `70584b63fab2c449d8ca80f0f48a9c032cd2cc22`.

@@ -61,7 +61,43 @@
   .fc-controls,
   .fc-progress,
   .fc-actions,
-  .fc-hint {
+  .fc-hint,
+  .palette-backdrop,
+  .palette,
+  .nav-drawer,
+  .nav-scrim,
+  .nav-panel,
+  .nav-menu,
+  .nav-toggle,
+  .nav-toggle-float,
+  .subject-menu,
+  .toast,
+  .offline-status,
+  .pwa-update,
+  .install-dock,
+  .keys-panel,
+  .review-note,
+  .recall-panel,
+  .qjump,
+  .qjump-btn,
+  .qnote-label,
+  .qnote,
+  .qclear,
+  .qreview,
+  .qreview-list,
+  .qreviewed,
+  .mock-review,
+  .mock-review-status {
+    display: none !important;
+  }
+
+  /* Native controls and dialogs never print, even without a known class. */
+  button,
+  input,
+  select,
+  textarea,
+  [role="dialog"],
+  [aria-modal="true"] {
     display: none !important;
   }
 
@@ -234,6 +270,13 @@
 
   body.printing-bank .bank-print {
     display: block !important;
+  }
+
+  body.printing-bank .bank-print button,
+  body.printing-bank .bank-print input,
+  body.printing-bank .bank-print select,
+  body.printing-bank .bank-print textarea {
+    display: none !important;
   }
 
   body.printing-bank .bank-print article:last-of-type {

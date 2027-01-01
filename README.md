@@ -188,7 +188,12 @@ storage is missing, full or blocked.
   `features.css`. Load it last; it only contains `@media print` rules, so
   screen rendering does not change. It hides `.demo` blocks when printing,
   matching the original study stylesheets, so adopters do not need a local
-  `.demo` print override.
+  `.demo` print override. It also hides overlays and dialogs (`.palette-backdrop`,
+  `.palette`, `.nav-drawer`, `[role="dialog"]`, `[aria-modal="true"]`),
+  status and install elements (`.toast`, `.offline-status`, `.pwa-update`,
+  `.install-dock`) and interactive review controls (`.keys-panel`,
+  `.review-note`, `.recall-panel`, `.qjump`, `.qnote`, `.qclear`, `.mock-review`,
+  and all `button`, `input`, `select` and `textarea` elements).
 
 ## Adoption map (what is duplicated where)
 

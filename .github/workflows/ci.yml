@@ -5,11 +5,12 @@ on:
   pull_request:
 
 jobs:
-  selftest:
+  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: bash tests/selftest.sh
+      - name: Module and CLI tests
+        run: npm test

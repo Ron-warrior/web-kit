@@ -16,10 +16,18 @@ code in leaving-cert-study, leaving-cert-study-rushed and English-Read:
 - `lib/storage.js` - safe storage reads/writes, JSON with validators,
   namespaced keys, settings, debounce, progress export/parse/restore.
 - `lib/theme.js` - four study themes, dark/light/system choice, system theme
-  watching, focus mode.
+  watching, focus mode, plus first-paint helpers `applyFirstPaintTheme` and
+  `themeBootstrapScript({mode: "study"|"choice"})` (classic inline head script
+  that sets theme/focus attributes before the first stylesheet paints).
+  Choice mode also updates `meta[name="theme-color"]` (`#0b1220` dark,
+  `#f7f6f2` light).
 - `styles/print.css` - shared `@media print` rules (print only; no screen
-  rules).
-- `package.json` - ESM exports map, `bin`, zero dependencies, `npm test`.
+  rules). Hides `.demo` blocks, overlays/palettes/dialogs, toasts/install
+  elements and interactive review controls, and flattens question-bank and
+  review surfaces to readable dark-on-light print output, including `.qcard`,
+  `.qanswer`, `.topic-panel`, `.qcode`, `.qbox` and `.qbar`.
+- `package.json` - ESM exports map, `bin`, zero dependencies, `npm test`
+  (version `0.2.2`).
 
 ## Tests
 
@@ -34,48 +42,61 @@ code in leaving-cert-study, leaving-cert-study-rushed and English-Read:
 - `tests/storage.test.mjs` - blocked/quota storage, bad JSON, validators,
   empty cleanup, keys, settings, debounce, snapshots.
 - `tests/theme.test.mjs` - study themes, picker/toggle painting, three-state
-  choice, system media changes, focus mode.
-- `tests/print.test.mjs` - print CSS structure/content and package exports.
+  choice, system media changes, focus mode, first-paint helpers, choice-mode
+  theme-color sync.
+- `tests/print.test.mjs` - print CSS structure/content (including `.demo`,
+  palette/dialog, review-control and question-bank print rules) and package
+  exports.
 - `tests/selftest.sh` - original shell check with a fake site.
 
-All pass on Node 24 locally (Node 22 in CI). No Android/Rust/QEMU needed.
+All 56 Node tests + selftest pass on Node 24 locally (Node 22 in CI). No
+Android/Rust/QEMU needed. Local Playwright/Chromium browser checks against the
+built sites passed: leaving-cert-study 49/49 checks, leaving-cert-study-rushed
+30/30 checks, English-Read 26/26 checks, covering first-paint theme/focus,
+light/dark themes, print media, search palette, review controls, question-bank
+print contrast and choice-mode theme-color.
+
+CI (`.github/workflows/ci.yml`) runs `npm test` on push and pull request.
+Code/fix head: `961d0e27c337386c7e353ad492a1ddf416044673` (local equivalent
+`76e87aa`, package `0.2.2`); this STATE.md update is committed on top of that
+head and triggers a fresh push CI run. CI has passed on the same v0.2.2 code
+(run `53114116534` on trigger head `23fcc78`).
 
 ## Adopted by
 
-All three sites pin web-kit at `eb418322bb2e3fd4c580d1f5dca3da49c7bf354c`:
-
-- **leaving-cert-study** (head `681b013`): vendored `lib/*.js` to
-  `engine/app/src/lib/web-kit/` with `WEB_KIT_REV` and provenance README;
-  palette and search use shared search helpers, Bank/ProgressManager use
-  review/storage, Base uses theme/focus, shared `styles/print.css` loaded
-  last, `scripts/check-links.mjs` wraps shared `runCli`. Verified with
-  `npm run verify`: `astro check` 0 errors, build 49 pages, `check:links`
-  1852 links in 49 HTML files; `npm test` here passed 52 tests + selftest.
-  No browser visual check was run.
-- **leaving-cert-study-rushed** (head `da46320`): vendored `lib/*.js` and
-  `print.css` under `engine/app/src/lib/web-kit/` with `WEB_KIT_REV`; shared
-  search/review/storage/theme/print/link-checker wired in; kept one local
-  print rule (`.demo`) and an inline head storage-key bootstrap for first
-  paint. `npm run check` 0 errors, build 96 pages, `npm run check:links`
-  passed at base `/` and `/leaving-cert-study-rushed/` (3392 links, 96 HTML
-  files), missing-dist failure preserved. No browser visual check.
-- **English-Read** (head `471efb0`): inlined pinned storage helpers
-  (`getStorage`, `readRaw`, `writeRaw`, `readJson`, `writeJson`,
-  `readSettings`, `writeSettings`, `debounce`) into the script with a
-  provenance comment; all three `index.html` copies
-  (`index.html`, `public/index.html`, `deploy/assets/index.html`) remain
-  identical. `node tests/ui-test.mjs` passed; extra VM checks covered saved
-  text/settings restore, debounce timing and corrupt settings defaults. No
-  browser visual check; print CSS was not added because English-Read had no
-  print rules.
+- **leaving-cert-study**: re-pinned to
+  `961d0e27c337386c7e353ad492a1ddf416044673` in local HEAD `5de5698`
+  (earlier local commits `f330b7d` theme-color order fix, `e4830c4`
+  question-bank print contrast, `6ea7c82` final re-vendor). Remote head after
+  push: `075b31e6d58d54d12d3c43dc878560e91f23e43e`. Vendored `lib/*.js` and `styles/print.css`
+  match the kit. The first-paint study bootstrap runs in `<head>` after
+  `theme-color` and before the first stylesheet. Local browser check: 49/49
+  passed.
+- **leaving-cert-study-rushed**: re-pinned to
+  `961d0e27c337386c7e353ad492a1ddf416044673` in local HEAD `973c4af`
+  (earlier local commits `1f95b0c`, `952254b`, `08a4dcf`). Remote head after
+  push: `b6ae8601e36a53481a68c699c22f2e4061273b25`. Uses
+  `themeBootstrapScript({mode: "choice"})`; shared print rules are imported
+  last and the old local `.demo` override is gone. Local browser check: 30/30
+  passed.
+- **English-Read**: storage helpers adopted earlier; reader Clear now persists
+  across reload (`98aad82` + `593c622`), and a readable print-only layout was
+  added (`f844930`). Re-pinned to `961d0e27c337386c7e353ad492a1ddf416044673`
+  in local HEAD `a019213`; remote head after push:
+  `9dd0730779bcc62a1fc52e9e9149220839ca2a45`. The three `index.html` copies are
+  byte-identical. Local browser check: 26/26 passed.
 
 ## Commits
 
-Pushed to main; final head `eb418322bb2e3fd4c580d1f5dca3da49c7bf354c`. Small
-topical commits in this repo (oldest first):
+Small topical commits in this repo (oldest first):
 
 - Add shared storage, search, review and theme modules
 - Extract link checker core and add CLI tests
 - Add shared print stylesheet and tests
 - Document modules, adoption map and CI
-- ci: add module and CLI test workflow
+- Add first-paint theme bootstrap and restore `.demo` print hiding (local
+  `8c2064d`; remote equivalent `6fdc3df`)
+- Hide palettes, dialogs and review controls when printing (local `6571f11`)
+- Update print contrast, hide markers and sync choice theme-color (local
+  `76e87aa`, package `0.2.2`; code/fix remote head
+  `961d0e27c337386c7e353ad492a1ddf416044673`)

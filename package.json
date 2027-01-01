@@ -1,6 +1,6 @@
 {
   "name": "web-kit",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Shared static-site tools for the Leaving Cert study apps and English-Read: link checker, search palette logic, review controls, storage helpers, print styles and theme handling.",
   "license": "MIT",
   "repository": {

@@ -15,6 +15,7 @@ import {
   reviewRank,
   reviewQueue,
   reviewCounts,
+  pickWeakestTopic,
 } from "../lib/review.js";
 
 const day = 86_400_000;
@@ -181,4 +182,44 @@ test("reviewQueue breaks fresh ties by marks, year, section and number", () => {
     reviewQueue([a, b, c, d], {}).map((q) => `${q.year}-${q.section}-${q.number}`),
     ["2024-A-3", "2024-B-2", "2023-A-1", "2024-A-1"],
   );
+});
+
+test("pickWeakestTopic picks the lowest score/marks ratio", () => {
+  const stats = {
+    algebra: { count: 3, marks: 20, score: 10 }, // 0.50
+    calculus: { count: 2, marks: 30, score: 12 }, // 0.40
+    geometry: { count: 1, marks: 10, score: 6 }, // 0.60
+  };
+  assert.equal(pickWeakestTopic(stats), "calculus");
+});
+
+test("pickWeakestTopic breaks equal ratios by larger marks and then input order", () => {
+  const equalRatio = {
+    small: { marks: 5, score: 2 }, // 0.40
+    large: { marks: 10, score: 4 }, // 0.40, bigger pool wins
+  };
+  assert.equal(pickWeakestTopic(equalRatio), "large");
+  assert.equal(
+    pickWeakestTopic({ first: { marks: 10, score: 4 }, second: { marks: 10, score: 4 } }),
+    "first",
+  );
+  // An eligible untouched topic has ratio 0 and wins once anything is marked.
+  assert.equal(
+    pickWeakestTopic({
+      started: { marks: 10, score: 2 },
+      untouched: { marks: 5, score: 0 },
+      empty: { marks: 0, score: 0 },
+    }),
+    "untouched",
+  );
+});
+
+test("pickWeakestTopic returns null for all-zero, no-attempt and empty stats", () => {
+  assert.equal(
+    pickWeakestTopic({ algebra: { marks: 20, score: 0 }, calculus: { marks: 10, score: 0 } }),
+    null,
+  );
+  assert.equal(pickWeakestTopic({ empty: { marks: 0, score: 0 } }), null);
+  assert.equal(pickWeakestTopic({}), null);
+  assert.equal(pickWeakestTopic(undefined), null);
 });

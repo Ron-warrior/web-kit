@@ -110,7 +110,9 @@ Without a vendored copy, run it straight from a clone of this repo in CI.
   `setRubricMark(marks, question, index, checked, id?)` returning
   `{marks, complete}`,
   `reviewRank(question, marks, id?)` (0 below full, 1 fresh, 2 full),
-  `reviewQueue(questions, marks, qid?)`, `reviewCounts(questions, marks, qid?)`.
+  `reviewQueue(questions, marks, qid?)`, `reviewCounts(questions, marks, qid?)`,
+  `pickWeakestTopic(stats)` (lowest ratio, larger marks pool on ties, `null`
+  until at least one topic has a positive score).
 - All state functions are pure and return a new object (or the same object
   when nothing changes), so Svelte assignments behave the same as before.
 

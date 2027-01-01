@@ -1,6 +1,6 @@
 # web-kit state
 
-Updated: 2027-01-01 (round 5, v0.3.0)
+Updated: 2027-01-01 (round 6, v0.3.0)
 
 ## What it does
 
@@ -59,9 +59,9 @@ Round 3 final local QA (2027-01-01) passes:
 `.github/workflows/ci.yml` runs `npm test` on push and pull request.
 
 Round 3 code rev: `70584b63fab2c449d8ca80f0f48a9c032cd2cc22` (local equivalent
-`e991665`). The patch-workflow push did not trigger push CI, so this STATE
-update is pushed through the GitHub integration and starts a fresh CI run on
-the final head; its run ID and conclusion are recorded in the final report.
+`e991665`). The patch-workflow push did not trigger push CI. No run ID for
+that historical Round 3 head is recorded in this file; later heads and their
+observed runs are recorded below.
 
 Historical v0.2.3 code rev `a327c58db17cb76c7813123a2311dc6d7efbf4b1` had CI
 proved on final heads via STATE/docs pushes (all green).
@@ -121,10 +121,9 @@ All three study sites now pin web-kit at
 - Final Round 4 kit revision before this STATE commit:
   `c66b3538e17f3aef834b21d36b2126595f4ba866` (the README and CHANGELOG
   Round 4 docs commit; runtime code is unchanged). This STATE update is
-  pushed through the GitHub integration on top of that revision. Because the
-  STATE commit changes the head and the CI run cannot name its own commit,
-  the final STATE head SHA and the CI run ID/conclusion on that head are
-  recorded in the Round 4 report rather than in this file.
+  pushed through the GitHub integration on top of that revision. No separate
+  run ID for that historical Round 4 STATE head is recorded here; Round 5 and
+  Round 6 entries below record newer heads and their observed runs.
 
 ## Adoption (Round 4)
 
@@ -146,3 +145,18 @@ All three study sites now pin web-kit at
   - Real CI run ID observed on the final head: `53189691100`
     (conclusion: `completed/success`).
   - Local checks observed: `node --test tests/*.test.mjs` passed 69 tests (69 pass, 0 fail, 0 skipped); `bash tests/selftest.sh` passed (`web-kit selftest passed`); all exit 0.
+  - Round 5 STATE commit: `82465c7daa03fdb6bf958d71e4e9656c11d6acd4`; CI run `53205179687` (conclusion: `completed/success`).
+
+## Round 6 (2027-01-01)
+
+- `README.md` `Used by` line now names the adopters and the commit they pin:
+  `Used by: leaving-cert-study, leaving-cert-study-rushed, English-Read, all at 70584b63fab2c449d8ca80f0f48a9c032cd2cc22.`
+  README commit: `4e5515f68be047b2c100b32f4101b2af52424142`;
+  CI run `53207527954` (conclusion: `completed/success`).
+- `ci.yml` commit: `dcc4909dec425791270c70df11f126fdbc32b5b6` adds the `head`
+  job, which checks out the repository and reports
+  `kit head commit: $(git rev-parse HEAD)`.
+- Final head: `dcc4909dec425791270c70df11f126fdbc32b5b6`; CI run
+  `53207740020` (conclusion: `completed/success`); jobs `test` and `head` both
+  success.
+- Package version remains `0.3.0`; runtime code is unchanged.

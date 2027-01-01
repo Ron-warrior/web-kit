@@ -1,6 +1,6 @@
 # web-kit state
 
-Date: 2027-01-01 (round 4, v0.3.0)
+Updated: 2027-01-01 (round 5, v0.3.0)
 
 ## What it does
 
@@ -131,3 +131,18 @@ All three study sites now pin web-kit at
 - No adopter re-pin needed in Round 4; leaving-cert-study,
   leaving-cert-study-rushed and English-Read remain pinned to the Round 3
   offline-layer revision `70584b63fab2c449d8ca80f0f48a9c032cd2cc22`.
+
+## Round 5 (2027-01-01)
+
+- `README.md` Used by line (real repositories):
+  `Used by: leaving-cert-study, leaving-cert-study-rushed, English-Read.`
+- Documentation-only kit update (`Used by` line and this STATE record);
+  web-kit runtime, offline code and package version `0.3.0` are unchanged from
+  Round 4. Round 4 history above is kept intact.
+- Round 5 actions and evidence:
+  - README `Used by` update landed at commit: `a83210c8e89ed223783bda86a5ecc91a6e2e687c`.
+  - Kit revision before this STATE commit: `a83210c8e89ed223783bda86a5ecc91a6e2e687c`.
+  - Final kit revision recorded here (head before this STATE commit): `a83210c8e89ed223783bda86a5ecc91a6e2e687c`.
+  - Real CI run ID observed on the final head: `53189691100`
+    (conclusion: `completed/success`).
+  - Local checks observed: `node --test tests/*.test.mjs` passed 69 tests (69 pass, 0 fail, 0 skipped); `bash tests/selftest.sh` passed (`web-kit selftest passed`); all exit 0.

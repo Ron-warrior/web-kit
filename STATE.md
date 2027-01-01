@@ -58,9 +58,10 @@ print contrast and choice-mode theme-color.
 
 CI (`.github/workflows/ci.yml`) runs `npm test` on push and pull request.
 Code/fix head: `961d0e27c337386c7e353ad492a1ddf416044673` (local equivalent
-`76e87aa`, package `0.2.2`); this STATE.md update is committed on top of that
-head and triggers a fresh push CI run. CI has passed on the same v0.2.2 code
-(run `53114116534` on trigger head `23fcc78`).
+`76e87aa`, package `0.2.2`). CI green on main commit
+`052702fc673a9ddb0c2401ac94d8f7126c3ea77c` (run `53117917784`, push run
+covering the v0.2.2 code and STATE update). This STATE.md correction is
+docs-only and triggers a final push CI run.
 
 ## Adopted by
 

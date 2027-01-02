@@ -5,12 +5,36 @@ on:
     inputs:
       kit_commit:
         description: "40-character web-kit commit to pin"
-        required: true
+        required: false
         type: string
+        default: ""
+      kit_ref:
+        description: "web-kit version tag such as v0.2.0 (alternative to kit_commit)"
+        required: false
+        type: string
+        default: ""
       adopter_repo:
-        description: "Adopter repository path, for example Ron-warrior/leaving-cert-study"
-        required: true
+        description: "Adopter repository path, for example Ron-warrior/leaving-cert-study (optional)"
+        required: false
         type: string
+        default: ""
+  workflow_dispatch:
+    inputs:
+      kit_commit:
+        description: "40-character web-kit commit pin"
+        required: false
+        type: string
+        default: ""
+      kit_ref:
+        description: "web-kit version tag such as v0.2.0"
+        required: false
+        type: string
+        default: ""
+      adopter_repo:
+        description: "Adopter repository path (optional)"
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -22,41 +46,67 @@ jobs:
       - name: Validate inputs
         env:
           KIT_COMMIT: ${{ inputs.kit_commit }}
+          KIT_REF: ${{ inputs.kit_ref }}
           ADOPTER_REPO: ${{ inputs.adopter_repo }}
         run: |
           set -euo pipefail
-          if [ -z "$ADOPTER_REPO" ]; then
-            echo "::error::adopter_repo input is required" >&2
+          if [ -z "$KIT_COMMIT" ] && [ -z "$KIT_REF" ]; then
+            echo "::error::set kit_ref (tag such as v0.2.0) or kit_commit (40-character lowercase hex commit)" >&2
             exit 1
           fi
-          if [[ ! "$KIT_COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
+          if [ -n "$KIT_COMMIT" ] && [ -n "$KIT_REF" ]; then
+            echo "::error::set only one of kit_ref or kit_commit" >&2
+            exit 1
+          fi
+          if [ -n "$KIT_COMMIT" ] && [[ ! "$KIT_COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
             echo "::error::kit_commit must be a 40-character lowercase hex commit: $KIT_COMMIT" >&2
             exit 1
           fi
+          if [ -n "$KIT_REF" ] && [[ ! "$KIT_REF" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z]+)*$ ]]; then
+            echo "::error::kit_ref must be a version tag such as v0.2.0: $KIT_REF" >&2
+            exit 1
+          fi
+          if [ -z "$ADOPTER_REPO" ]; then
+            ADOPTER_REPO="$GITHUB_REPOSITORY"
+          fi
           echo "adopter repo: $ADOPTER_REPO"
-          echo "pinned web-kit commit: $KIT_COMMIT"
-      - name: Check out web-kit at pinned commit
+          if [ -n "$KIT_REF" ]; then
+            echo "pinned web-kit tag: $KIT_REF"
+          else
+            echo "pinned web-kit commit: $KIT_COMMIT"
+          fi
+      - name: Check out web-kit at pinned ref
         uses: actions/checkout@v4
         with:
           repository: Ron-warrior/web-kit
-          ref: ${{ inputs.kit_commit }}
+          ref: ${{ inputs.kit_ref || inputs.kit_commit }}
           path: kit
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Verify pinned commit and run web-kit checks
+      - name: Verify pinned ref and run web-kit checks
         env:
           KIT_COMMIT: ${{ inputs.kit_commit }}
+          KIT_REF: ${{ inputs.kit_ref }}
         run: |
           set -euo pipefail
           cd kit
-          want="$KIT_COMMIT"
           got=$(git rev-parse HEAD)
-          echo "wanted web-kit commit: $want"
-          echo "checked-out web-kit commit: $got"
-          if [ "$got" != "$want" ]; then
-            echo "::error::web-kit commit mismatch: expected $want, got $got" >&2
-            exit 1
+          if [ -n "$KIT_REF" ]; then
+            tag_commit="$(git rev-parse -q --verify "refs/tags/${KIT_REF}^{commit}" 2>/dev/null || true)"
+            if [ -n "$tag_commit" ] && [ "$got" != "$tag_commit" ]; then
+              echo "::error::web-kit tag mismatch: $KIT_REF points at $tag_commit, got $got" >&2
+              exit 1
+            fi
+            echo "pinned web-kit tag: $KIT_REF"
+            echo "checked-out web-kit commit: $got"
+          else
+            echo "wanted web-kit commit: $KIT_COMMIT"
+            echo "checked-out web-kit commit: $got"
+            if [ "$got" != "$KIT_COMMIT" ]; then
+              echo "::error::web-kit commit mismatch: expected $KIT_COMMIT, got $got" >&2
+              exit 1
+            fi
           fi
           node --test tests/*.test.mjs
           bash tests/selftest.sh

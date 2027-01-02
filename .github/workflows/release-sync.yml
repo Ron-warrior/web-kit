@@ -16,6 +16,6 @@ jobs:
     with:
       mode: kit
       repo: Ron-warrior/web-kit
-      release_tag: v0.1.0
-      expected_commit: 4430fb061c0fb041f805b390abd116b98fec2e53
+      release_tag: v0.2.0
+      expected_commit: b020cf41d1f363fac1e1b6c38f0af4b01efdb123
       kit_ref: main

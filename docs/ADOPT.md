@@ -43,7 +43,7 @@ jobs:
   kit-check:
     uses: Ron-warrior/web-kit/.github/workflows/kit-check.yml@v0.1.0
     with:
-      kit_commit: 70584b63fab2c449d8ca80f0f48a9c032cd2cc22
+      kit_commit: 4430fb061c0fb041f805b390abd116b98fec2e53
       adopter_repo: Ron-warrior/leaving-cert-study
 ```
 
@@ -67,11 +67,12 @@ The reusable workflow:
 
 ## Upgrade the pin
 
-1. Pick the new web-kit commit (for example the head of `main` or a release
-   commit).
-2. Update the app dependency or `WEB_KIT_REV` to that commit.
-3. Update `kit_commit` in the app workflow to the same commit.
-4. If the kit publishes a newer reusable workflow tag, also update the `uses:`
-   ref (for example from `@v0.1.0` to the newer tag).
-5. Commit and push. The `Kit check` workflow then checks out and tests the new
-   commit.
+1. Choose the new web-kit commit and update the app dependency or `WEB_KIT_REV` / `engine/app/WEB_KIT_REV` to it.
+2. Set `kit_commit` in `.github/workflows/kit-check.yml` to the same commit.
+3. Push and confirm the `Kit check` workflow is green.
+
+| Adopter | Current pin |
+| --- | --- |
+| leaving-cert-study | `4430fb061c0fb041f805b390abd116b98fec2e53` |
+| leaving-cert-study-rushed | `70584b63fab2c449d8ca80f0f48a9c032cd2cc22` |
+| English-Read | `4430fb061c0fb041f805b390abd116b98fec2e53` |

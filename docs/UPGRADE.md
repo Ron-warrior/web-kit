@@ -3,6 +3,18 @@
 A kit pin is one tag everywhere. `kit-check` fails when the pinned tag is
 unknown, or when it is on an older major.minor line than the newest kit tag.
 
+## One command
+
+From a web-kit checkout:
+
+```sh
+tools/kit-upgrade.sh <app-repo> [target-tag]   # newest tag by default
+tools/kit-upgrade.sh --check <app-repo>        # changes nothing; non-zero if behind
+```
+
+It writes the same files as the manual steps below (plus any web-kit workflow
+caller refs) and prints a short diff. It does not commit or push.
+
 ## Three steps
 
 1. Set `WEB_KIT_REV` (or `engine/app/WEB_KIT_REV`) to the new tag. Run

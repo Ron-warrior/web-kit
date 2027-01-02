@@ -13,9 +13,25 @@ Used by: leaving-cert-study, leaving-cert-study-rushed, English-Read, all at 705
 
 ## Kits
 
-This is one of four shared kits. The others are [ai-wire](https://github.com/Ron-warrior/ai-wire), [os-kit](https://github.com/Ron-warrior/os-kit) and [android-kit](https://github.com/Ron-warrior/android-kit). See [kits.md](kits.md) for the full index.
+This is one of four shared kits. The others are [ai-wire](https://github.com/Ron-warrior/ai-wire), [os-kit](https://github.com/Ron-warrior/os-kit) and [android-kit](https://github.com/Ron-warrior/android-kit). See [docs/KITS-INDEX.md](docs/KITS-INDEX.md) for the full index.
 
 For pinning details, the reusable check workflow and upgrade steps, see [docs/ADOPT.md](docs/ADOPT.md).
+
+## One-command upgrade
+
+From a web-kit checkout, run:
+
+```sh
+tools/kit-upgrade.sh /path/to/app            # upgrade to the newest tag
+tools/kit-upgrade.sh --check /path/to/app    # report behind, change nothing
+tools/kit-upgrade.sh /path/to/app v0.3.0     # upgrade to a named tag
+```
+
+It rewrites `WEB_KIT_REV` (root or `engine/app/WEB_KIT_REV`), any pin default
+in `scripts/kit-pin.sh`, the web-kit caller refs in `.github/workflows/`
+(Kit check, release sync and any other caller), and the README kit line. It
+prints a unified diff and does not commit or push. An unknown target tag fails
+and lists the tags that exist.
 
 ## Use this in 3 steps
 

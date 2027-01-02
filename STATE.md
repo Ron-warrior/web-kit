@@ -1,6 +1,6 @@
 # web-kit state
 
-Updated: 2027-01-02 (round 13)
+Updated: 2027-01-02 (round 14)
 
 ## What it does
 
@@ -178,6 +178,36 @@ All three study sites now pin web-kit at
 - Failure proof runs on the deleted test branch `test/kit-version-guard`:
   old pin `v0.1.0` run `53249834631` failure; unknown pin `v9.9.9` run
   `53249834680` failure.
-- Adopters still call `kit-check.yml@v0.2.0`; the version guard is on `main`
-  after `v0.2.0`, so it applies to callers pinning a newer tag or `main` (or
-  once a new kit tag is cut). The `v0.2.0` tag is unchanged.
+- Round 13 closed with adopters still on `v0.2.0`; Round 14 cut `v0.3.0` and
+  moved both web adopters onto it.
+
+## Round 14 (2027-01-02)
+
+- Cut annotated tag `v0.3.0` (tag object
+  `94ecc2303d7eef77e3cfc1648eb7bc52c8ff3ce4`) on commit
+  `8d7ad4ebe20096e29ae5a86f34897be5160745bf`, which holds the kit-check
+  version guard, `docs/UPGRADE.md` and `TEMPLATE.md`. GitHub release `v0.3.0`
+  (id `507263053`) has no assets. Tag-head CI run `53251365776` is green.
+- Release notes list changes since `v0.2.0`, the exact three-line caller
+  snippet, the head commit, the green CI run, and the note that the guard now
+  fails an app stuck on an old tag line.
+- Adopters moved to `v0.3.0`: English-Read
+  `b6ecda6b95adee6cc1d863138fe2f35d927934fa`, leaving-cert-study
+  `2c6b5d40f5d91f50573f355851f3918d429c85f1`.
+  - English-Read: Kit check `53254609677` green; check `53254609222` green;
+    release-sync guard `53255172305` green (`web_kit_pin=v0.3.0
+    newest_kit_tag=v0.3.0`).
+  - leaving-cert-study: Kit check `53254608569` green; check `53254608237`
+    green; release-sync guard `53255172351` green (`web_kit_pin=v0.3.0
+    newest_kit_tag=v0.3.0`).
+  - Kit-check logs show `Uses:
+    Ron-warrior/web-kit/.github/workflows/kit-check.yml@refs/tags/v0.3.0`,
+    `pinned web-kit tag: v0.3.0`, and checked-out commit
+    `8d7ad4ebe20096e29ae5a86f34897be5160745bf`.
+- Guard bite proof: temporary branch `r14-guard-bite` in glint (android-kit
+  adopter, commit `6cc9a76218a721301d46ff2894c63a7a4b3f7348`) set the pin back
+  to `v0.2.0`; Kit check run `53254996644` failed with the version error
+  (`pinned ref v0.2.0 is far behind newest kit tag v0.3.0 (pinned line v0.2,
+  newest line v0.3); upgrade with docs/UPGRADE.md`). Branch deleted.
+- Updated `docs/ADOPT.md`, `RELEASES.md` and this `STATE.md` for `v0.3.0`
+  (numeric kit tag; package version remains `0.3.0`).

@@ -6,7 +6,7 @@ script.
 
 ## Pin web-kit
 
-Tag `v0.2.0` targets commit `b020cf41d1f363fac1e1b6c38f0af4b01efdb123`.
+Tag `v0.3.0` targets commit `8d7ad4ebe20096e29ae5a86f34897be5160745bf`.
 Choose the tag or a full 40-character web-kit commit and use it everywhere the
 app pins web-kit.
 
@@ -16,7 +16,7 @@ For a study app that installs the npm git dependency, pin the tag or commit in
 ```json
 {
   "dependencies": {
-    "web-kit": "github:Ron-warrior/web-kit#v0.2.0"
+    "web-kit": "github:Ron-warrior/web-kit#v0.3.0"
   }
 }
 ```
@@ -35,12 +35,12 @@ placeholders.
 
 ## One-line workflow
 
-Call the reusable workflow at `v0.2.0` with a tag pin:
+Call the reusable workflow at `v0.3.0` with a tag pin:
 
 ```yaml
-uses: Ron-warrior/web-kit/.github/workflows/kit-check.yml@v0.2.0
+uses: Ron-warrior/web-kit/.github/workflows/kit-check.yml@v0.3.0
 with:
-  kit_ref: v0.2.0
+  kit_ref: v0.3.0
 ```
 
 `adopter_repo` is optional; the workflow uses the caller repository when it is
@@ -61,15 +61,15 @@ permissions:
 
 jobs:
   kit-check:
-    uses: Ron-warrior/web-kit/.github/workflows/kit-check.yml@v0.2.0
+    uses: Ron-warrior/web-kit/.github/workflows/kit-check.yml@v0.3.0
     with:
-      kit_ref: v0.2.0
+      kit_ref: v0.3.0
       adopter_repo: Ron-warrior/leaving-cert-study
 ```
 
 Inputs:
 
-- `kit_ref`: version tag to check out and test, for example `v0.2.0`.
+- `kit_ref`: version tag to check out and test, for example `v0.3.0`.
 - `kit_commit`: full 40-character lowercase hex commit (alternative to `kit_ref`).
 - `adopter_repo`: adopter repository path (optional; defaults to the caller repo).
 
@@ -84,7 +84,9 @@ The reusable workflow:
    repository if `adopter_repo` is empty.
 2. Checks out `Ron-warrior/web-kit` at the tag or pinned commit.
 3. Verifies `git rev-parse HEAD` equals the tag target or `kit_commit` and
-   fails with an `::error::` message if it does not.
+   fails with an `::error::` message if it does not. It also fails when the
+   pinned tag is on an older major.minor line than the newest kit tag or is
+   unknown.
 4. Sets up Node 22.
 5. Runs `node --test tests/*.test.mjs` and `bash tests/selftest.sh`.
 6. Fails the job if either test command fails.
@@ -97,15 +99,15 @@ The reusable workflow:
 
 | Kit | Version | Tag | Head commit |
 | --- | --- | --- | --- |
-| web-kit | 0.2.0 | `v0.2.0` | `b020cf41d1f363fac1e1b6c38f0af4b01efdb123` |
+| web-kit | 0.3.0 | `v0.3.0` | `8d7ad4ebe20096e29ae5a86f34897be5160745bf` |
 
 | Adopter | Current pin | Kind |
 | --- | --- | --- |
-| leaving-cert-study | `v0.2.0` | tag |
+| leaving-cert-study | `v0.3.0` | tag |
 | leaving-cert-study-rushed | `70584b63fab2c449d8ca80f0f48a9c032cd2cc22` | commit |
-| English-Read | `v0.2.0` | tag |
+| English-Read | `v0.3.0` | tag |
 
-leaving-cert-study and English-Read pin web-kit at `v0.2.0` in `WEB_KIT_REV` and
+leaving-cert-study and English-Read pin web-kit at `v0.3.0` in `WEB_KIT_REV` and
 their kit-check workflow. leaving-cert-study-rushed stays on its commit pin and
 is out of scope.
 
@@ -113,11 +115,11 @@ is out of scope.
 
 `.github/workflows/release-sync.yml` runs every six hours and on manual
 `workflow_dispatch`. It calls the shared android-kit release guard in kit mode.
-It fails when release tag `v0.2.0` no longer targets
-`b020cf41d1f363fac1e1b6c38f0af4b01efdb123`, when the tag target is not in
+It fails when release tag `v0.3.0` no longer targets
+`8d7ad4ebe20096e29ae5a86f34897be5160745bf`, when the tag target is not in
 `main` history, or when `main` CI has a red check.
 
 Read the failure from the `::error::release-sync:` lines in the job log or the
-job summary. To fix a moved tag, restore `v0.2.0` to
-`b020cf41d1f363fac1e1b6c38f0af4b01efdb123`. To move the pin, update the pin
+job summary. To fix a moved tag, restore `v0.3.0` to
+`8d7ad4ebe20096e29ae5a86f34897be5160745bf`. To move the pin, update the pin
 commit and the tag together, then update the adopter pins and docs.

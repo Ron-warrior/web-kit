@@ -1,6 +1,6 @@
 # web-kit state
 
-Updated: 2027-01-02 (round 14)
+Updated: 2027-01-02 (round 15)
 
 ## What it does
 
@@ -211,3 +211,29 @@ All three study sites now pin web-kit at
   newest line v0.3); upgrade with docs/UPGRADE.md`). Branch deleted.
 - Updated `docs/ADOPT.md`, `RELEASES.md` and this `STATE.md` for `v0.3.0`
   (numeric kit tag; package version remains `0.3.0`).
+
+## Round 15 (2027-01-02)
+
+- Added `tools/kit-upgrade.sh` (POSIX shell, no new dependencies): takes an
+  app repo folder and target kit ref (newest tag by default), finds the pin
+  in the pin file and pin script, rewrites the pin file, pin script default,
+  kit-check caller ref, release-sync caller ref and README Kits line, prints
+  a short diff, lists existing tags and refuses unknown targets, and supports
+  `--check` (changes nothing, exits non-zero when behind) and `--help`.
+  Covered in `tests/selftest.sh`.
+- Added identical `docs/KITS-INDEX.md` (blob
+  `2c064bc1f0616cdb10d166c9979c362f4ae86208`) and the README
+  "One-command upgrade" section.
+- Pass 1 commit `bbd406180986fec1ae17db6d7273894176712e59`; CI run
+  `53263192073` green.
+- Proof on temporary branch `r15-upgrade-proof` in English-Read (app main
+  `b6ecda6b95adee6cc1d863138fe2f35d927934fa` unchanged; rollback commit
+  `863ac21fab1ad4452496d38b5d40fdbd2d5a8f46`, upgraded commit
+  `fbbc093941e007a8d9d2564367ab5d6e040c327c` whose tree equals app main):
+  `--check` exited 1 with `behind: .../English-Read pins web-kit v0.2.0;
+  target is v0.3.0`; upgrade exited 0 and diffed `WEB_KIT_REV`,
+  `scripts/kit-pin.sh`, `.github/workflows/kit-check.yml` and `README.md`;
+  `scripts/kit-pin.sh` printed `web-kit v0.3.0`; Kit check run `53264067519`
+  green (app Check run `53264067384` green). Branch deleted. No new tag cut;
+  newest tag remains `v0.3.0`.
+- Updated `RELEASES.md` and this `STATE.md` for Round 15.

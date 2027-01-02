@@ -173,4 +173,113 @@ sh "$ROOT/tools/kit-upgrade.sh" --check "$app2" >/dev/null || fail_up "engine/ap
 
 echo "kit-upgrade ok"
 
+# ---- kit-doctor.sh --------------------------------------------------------
+sh -n "$ROOT/tools/kit-doctor.sh"
+[ -x "$ROOT/tools/kit-doctor.sh" ] || { echo "kit-doctor.sh not executable" >&2; exit 1; }
+sh "$ROOT/tools/kit-doctor.sh" --help | grep -q 'usage: tools/kit-doctor.sh'
+
+doc_root="$tmp/doctor-apps"
+mkdir -p "$doc_root/Alpha/scripts" "$doc_root/Alpha/.github/workflows"
+mkdir -p "$doc_root/Beta/engine/app" "$doc_root/Beta/scripts" "$doc_root/Beta/.github/workflows"
+mkdir -p "$doc_root/notes"
+printf 'not an app\n' > "$doc_root/notes/README.md"
+cat > "$tmp/doc-kit-pin.sh" <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+rev=""
+if [ -f "$root/WEB_KIT_REV" ]; then
+    rev="$(tr -d '[:space:]' < "$root/WEB_KIT_REV")"
+fi
+if [ -z "$rev" ] && [ -f "$root/engine/app/WEB_KIT_REV" ]; then
+    rev="$(tr -d '[:space:]' < "$root/engine/app/WEB_KIT_REV")"
+fi
+printf 'web-kit %s\n' "$rev"
+EOF
+
+# Alpha: root pin file and shared release-sync caller.
+printf 'v0.2.0\n' > "$doc_root/Alpha/WEB_KIT_REV"
+cp "$tmp/doc-kit-pin.sh" "$doc_root/Alpha/scripts/kit-pin.sh"
+cat > "$doc_root/Alpha/.github/workflows/kit-check.yml" <<'EOF'
+name: Kit check
+jobs:
+  kit-check:
+    uses: Ron-warrior/web-kit/.github/workflows/kit-check.yml@v0.2.0
+    with:
+      kit_ref: v0.2.0
+      adopter_repo: Ron-warrior/Alpha
+EOF
+cat > "$doc_root/Alpha/.github/workflows/release-sync.yml" <<'EOF'
+name: Release sync
+jobs:
+  guard:
+    uses: Ron-warrior/web-kit/.github/workflows/release-sync.yml@v0.2.0
+    with:
+      kit_ref: v0.2.0
+EOF
+
+# Beta: engine/app pin file and inline release-sync guard.
+printf 'v0.2.0\n' > "$doc_root/Beta/engine/app/WEB_KIT_REV"
+cp "$tmp/doc-kit-pin.sh" "$doc_root/Beta/scripts/kit-pin.sh"
+cat > "$doc_root/Beta/.github/workflows/kit-check.yml" <<'EOF'
+name: Kit check
+jobs:
+  kit-check:
+    uses: Ron-warrior/web-kit/.github/workflows/kit-check.yml@v0.2.0
+    with:
+      kit_ref: v0.2.0
+      adopter_repo: Ron-warrior/Beta
+EOF
+cat > "$doc_root/Beta/.github/workflows/release-sync.yml" <<'EOF'
+name: Release sync guard
+jobs:
+  guard:
+    steps:
+      - env:
+          PIN_FILE: engine/app/WEB_KIT_REV
+        run: echo checking $PIN_FILE
+EOF
+
+doc_row() {
+    awk -v app="$1" '$1 == app { print $2, $3, $4, $5 }' "$2"
+}
+
+# All apps current: table shows both rows and skips non-app folders.
+sh "$ROOT/tools/kit-doctor.sh" "$doc_root" > "$tmp/doc.out" || fail_up "doctor failed with all apps current"
+grep -q '^APP[[:space:]]\+PINNED[[:space:]]\+NEWEST[[:space:]]\+STATUS[[:space:]]\+AGREE$' "$tmp/doc.out" || fail_up "doctor table header missing"
+[ "$(doc_row Alpha "$tmp/doc.out")" = 'v0.2.0 v0.2.0 current yes' ] || fail_up "doctor did not report Alpha current"
+[ "$(doc_row Beta "$tmp/doc.out")" = 'v0.2.0 v0.2.0 current yes' ] || fail_up "doctor did not report Beta current"
+if grep -q '^notes' "$tmp/doc.out"; then fail_up "doctor included a non-app folder"; fi
+sh "$ROOT/tools/kit-doctor.sh" --check "$doc_root" > "$tmp/doc.out" || fail_up "doctor --check failed with all apps current"
+
+# Roll one app back to v0.1.0: flag it behind and make --check fail.
+printf 'v0.1.0\n' > "$doc_root/Alpha/WEB_KIT_REV"
+sh "$ROOT/tools/kit-doctor.sh" "$doc_root" > "$tmp/doc.out" || fail_up "doctor failed on behind app"
+[ "$(doc_row Alpha "$tmp/doc.out")" = 'v0.1.0 v0.2.0 behind no' ] || fail_up "doctor did not flag Alpha behind"
+[ "$(doc_row Beta "$tmp/doc.out")" = 'v0.2.0 v0.2.0 current yes' ] || fail_up "doctor changed Beta status"
+if sh "$ROOT/tools/kit-doctor.sh" --check "$doc_root" > "$tmp/doc.out"; then
+    fail_up "doctor --check passed while an app was behind"
+fi
+printf 'v0.2.0\n' > "$doc_root/Alpha/WEB_KIT_REV"
+sh "$ROOT/tools/kit-doctor.sh" --check "$doc_root" > /dev/null || fail_up "doctor --check failed after revert"
+
+# Disagreement in the kit-check caller is flagged even when the pin is current.
+sed -i 's/kit_ref: v0.2.0/kit_ref: v0.1.0/' "$doc_root/Alpha/.github/workflows/kit-check.yml"
+[ "$(sh "$ROOT/tools/kit-doctor.sh" "$doc_root" | doc_row Alpha /dev/stdin)" = 'v0.2.0 v0.2.0 current no' ] || fail_up "doctor did not flag kit-check disagreement"
+if sh "$ROOT/tools/kit-doctor.sh" --check "$doc_root" > /dev/null; then
+    fail_up "doctor --check passed with kit-check disagreement"
+fi
+sed -i 's/kit_ref: v0.1.0/kit_ref: v0.2.0/' "$doc_root/Alpha/.github/workflows/kit-check.yml"
+
+# Disagreement in an inline release-sync guard PIN_FILE is flagged too.
+sed -i 's/PIN_FILE: engine\/app\/WEB_KIT_REV/PIN_FILE: WEB_KIT_REV/' "$doc_root/Beta/.github/workflows/release-sync.yml"
+[ "$(sh "$ROOT/tools/kit-doctor.sh" "$doc_root" | doc_row Beta /dev/stdin)" = 'v0.2.0 v0.2.0 current no' ] || fail_up "doctor did not flag release-sync PIN_FILE disagreement"
+if sh "$ROOT/tools/kit-doctor.sh" --check "$doc_root" > /dev/null; then
+    fail_up "doctor --check passed with release-sync disagreement"
+fi
+sed -i 's/PIN_FILE: WEB_KIT_REV/PIN_FILE: engine\/app\/WEB_KIT_REV/' "$doc_root/Beta/.github/workflows/release-sync.yml"
+sh "$ROOT/tools/kit-doctor.sh" --check "$doc_root" > /dev/null || fail_up "doctor --check failed after restoring agreement"
+
+echo "kit-doctor ok"
+
 echo "web-kit selftest passed"

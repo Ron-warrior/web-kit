@@ -1,6 +1,6 @@
 # web-kit state
 
-Updated: 2027-01-02 (round 15)
+Updated: 2027-01-02 (round 16)
 
 ## What it does
 
@@ -30,6 +30,12 @@ code in leaving-cert-study, leaving-cert-study-rushed and English-Read:
     one site never removes another site's cache.
 - `package.json` - ESM exports map, `bin`, zero runtime dependencies, version
   `0.3.0`.
+- `tools/kit-upgrade.sh` - one-command pin upgrade for an app checkout
+  (`--check` changes nothing and exits non-zero when behind).
+- `tools/kit-doctor.sh` - scans a folder of app checkouts and prints app,
+  pinned web-kit version, newest web-kit version, `current`/`behind`, and
+  whether the pin script and both callers agree; `--check` exits non-zero when
+  any app is behind or out of sync. Covered in `tests/selftest.sh`.
 
 ## Tests
 
@@ -57,6 +63,12 @@ Round 3 final local QA (2027-01-01) passes:
 ## CI and revision
 
 `.github/workflows/ci.yml` runs `npm test` on push and pull request.
+
+Current release: `v0.4.0`, annotated tag object
+`531cddf67920b800ffcac398bb7982c6e7853b8e` on tag target
+`d47d56a913f796b8b4445723fa482fbcc0c56a57`; tag-head CI run `53264884129` is
+green; GitHub release id `507349278`. Adopters and current pins are in
+`docs/ADOPT.md`. `RELEASES.md` lists the version history.
 
 Round 3 code rev: `70584b63fab2c449d8ca80f0f48a9c032cd2cc22` (local equivalent
 `e991665`). The patch-workflow push did not trigger push CI. No run ID for
@@ -237,3 +249,42 @@ All three study sites now pin web-kit at
   green (app Check run `53264067384` green). Branch deleted. No new tag cut;
   newest tag remains `v0.3.0`.
 - Updated `RELEASES.md` and this `STATE.md` for Round 15.
+
+## Round 16 (2027-01-02)
+
+- Cut annotated tag `v0.4.0` (tag object
+  `531cddf67920b800ffcac398bb7982c6e7853b8e`) on commit
+  `d47d56a913f796b8b4445723fa482fbcc0c56a57`, which holds `tools/kit-upgrade.sh`,
+  `docs/KITS-INDEX.md`, the README "One-command upgrade" section,
+  `docs/UPGRADE.md` and the kit-check version guard. GitHub release `v0.4.0`
+  (id `507349278`) has no assets. Tag-head CI run `53264884129` is green.
+- Release notes list what changed since `v0.3.0`, the three-line caller
+  snippet, the tag head, the green CI run, and the one-line upgrade command.
+- Added `tools/kit-doctor.sh` and selftest coverage (`kit-doctor ok`); local
+  `bash tests/selftest.sh` passes.
+- Moved both adopters with `tools/kit-upgrade.sh` from the exact `v0.4.0`
+  checkout; no tool bug found:
+  - leaving-cert-study main commit
+    `17b8bf009fb3af592c42cb42dc2fb35707fd9849`; tool diffed
+    `engine/app/WEB_KIT_REV`, `.github/workflows/kit-check.yml` and
+    `README.md`; Kit check `53267020028` green; Check `53267019652` green;
+    release-sync guard `53267901493` green.
+  - English-Read main commit
+    `45ed0b97121e97fd4a6c45c8962eb937b66ea53b`; tool diffed `WEB_KIT_REV`,
+    `scripts/kit-pin.sh`, `.github/workflows/kit-check.yml` and `README.md`;
+    Kit check `53267019341` green; Check `53267018991` green; release-sync
+    guard `53267901492` green.
+  - Both kit-check logs show `Uses:
+    Ron-warrior/web-kit/.github/workflows/kit-check.yml@refs/tags/v0.4.0
+    (531cddf67920b800ffcac398bb7982c6e7853b8e)`, `pinned web-kit tag:
+    v0.4.0`, and `checked-out web-kit commit:
+    d47d56a913f796b8b4445723fa482fbcc0c56a57`.
+- Doctor proof on real multi-app copies in `work/r16/doctor-proof/apps`:
+  - All current: English-Read and leaving-cert-study both
+    `v0.4.0 v0.4.0 current yes`, exit 0; `--check` exit 0.
+  - Rolled leaving-cert-study back to `v0.3.0` with the upgrade tool: table
+    showed `leaving-cert-study v0.3.0 v0.4.0 behind yes` (English-Read still
+    current); `--check` exited 1. Reverted with the tool: both current,
+    `--check` exit 0.
+- Updated `docs/ADOPT.md`, `RELEASES.md`, `docs/KITS-INDEX.md` and this
+  `STATE.md` for `v0.4.0`.

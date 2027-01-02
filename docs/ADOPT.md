@@ -21,13 +21,17 @@ For a study app that installs the npm git dependency, pin the tag or commit in
 }
 ```
 
-For a vendored copy, write the same commit to `WEB_KIT_REV` or
-`engine/app/WEB_KIT_REV` (a tag works in the workflow input; local vendored
-copies keep a commit). Keep the app code and the workflow input on the same
+For a vendored copy, write the same tag or commit to `WEB_KIT_REV` or
+`engine/app/WEB_KIT_REV`. Keep the app code and the workflow input on the same
 pin.
 
 Pin files: `WEB_KIT_REV` or `engine/app/WEB_KIT_REV`, `engine/app/package.json`
 and `.github/workflows/kit-check.yml`. Pin script: `scripts/kit-pin.sh`.
+
+## New app template
+
+Copy the four files from [TEMPLATE.md](TEMPLATE.md) and replace the named
+placeholders.
 
 ## One-line workflow
 
@@ -87,7 +91,7 @@ The reusable workflow:
 
 ## Upgrade the pin
 
-1. Choose the new tag or commit and update the app dependency or `WEB_KIT_REV` / `engine/app/WEB_KIT_REV` to it.
+1. Choose the new tag or commit and update the app dependency or `WEB_KIT_REV` / `engine/app/WEB_KIT_REV`, and the kit-check workflow, to it.
 2. Set `kit_ref` (or `kit_commit`) in `.github/workflows/kit-check.yml` to the same pin.
 3. Push and confirm the `Kit check` workflow is green.
 
@@ -97,12 +101,13 @@ The reusable workflow:
 
 | Adopter | Current pin | Kind |
 | --- | --- | --- |
-| leaving-cert-study | `4430fb061c0fb041f805b390abd116b98fec2e53` | commit |
+| leaving-cert-study | `v0.2.0` | tag |
 | leaving-cert-study-rushed | `70584b63fab2c449d8ca80f0f48a9c032cd2cc22` | commit |
-| English-Read | `4430fb061c0fb041f805b390abd116b98fec2e53` | commit |
+| English-Read | `v0.2.0` | tag |
 
-Adopters keep their current commit pins and can switch the workflow check to
-`kit_ref: v0.2.0` when ready.
+leaving-cert-study and English-Read pin web-kit at `v0.2.0` in `WEB_KIT_REV` and
+their kit-check workflow. leaving-cert-study-rushed stays on its commit pin and
+is out of scope.
 
 ## Release sync guard
 

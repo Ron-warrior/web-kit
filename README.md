@@ -92,6 +92,7 @@ and lists the tags that exist.
 | Path | What it does |
 | --- | --- |
 | `bin/check-links.mjs` | CLI: check every internal `href`/`src` in a built static site points to a real file. Works under a path prefix (`--base /project/`). |
+| `bin/site-audit.mjs` | CLI: audit a built site in one command (internal links, titles, meta descriptions, `og:` tags, oversized images, `sitemap.xml`) and print a table. |
 | `lib/link-checker.js` | The same checker as an importable module (`checkSite`, `targetFor`, `extractLinks`, `runCli`). |
 | `lib/search.js` | Search palette logic: terms, scoring, snippets, filters, result list, keyboard movement, recent searches, index loading. |
 | `lib/review.js` | Question bank review controls: spaced review schedule, due checks, rubric marks, weakest-first review queue and counts. |
@@ -154,6 +155,20 @@ node bin/check-links.mjs --dir dist --quiet
 ```
 
 Without a vendored copy, run it straight from a clone of this repo in CI.
+
+### Site audit
+
+`bin/site-audit.mjs` audits a built static site in one command: every
+internal link, missing page titles and meta descriptions, missing Open Graph
+tags (`og:title`, `og:description`, `og:image`), oversized images (default
+limit 500 KiB, change with `--max-image-kb`) and the root `sitemap.xml`. It
+prints a `CHECK / STATUS / DETAILS` table and exits non-zero on any error.
+
+```
+node bin/site-audit.mjs --dir dist
+node bin/site-audit.mjs --dir deploy --base /leaving-cert-study/
+node bin/site-audit.mjs --dir dist --max-image-kb 250
+```
 
 ## Modules
 

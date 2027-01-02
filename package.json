@@ -1,7 +1,7 @@
 {
   "name": "web-kit",
   "version": "0.3.0",
-  "description": "Shared static-site tools for the Leaving Cert study apps and English-Read: offline service worker and manifest generator, link checker, search palette logic, review controls, storage helpers, print styles and theme handling.",
+  "description": "Shared static-site tools for the Leaving Cert study apps and English-Read: offline service worker and manifest generator, link checker, site audit, search palette logic, review controls, storage helpers, print styles and theme handling.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -23,6 +23,7 @@
   },
   "bin": {
     "web-kit-check-links": "./bin/check-links.mjs",
+    "web-kit-site-audit": "./bin/site-audit.mjs",
     "web-kit-offline": "./bin/offline-assets.mjs"
   },
   "files": [

@@ -282,4 +282,62 @@ sh "$ROOT/tools/kit-doctor.sh" --check "$doc_root" > /dev/null || fail_up "docto
 
 echo "kit-doctor ok"
 
+# ---- site-audit.mjs -------------------------------------------------------
+node "$ROOT/bin/site-audit.mjs" --help | grep -q 'Usage: site-audit.mjs' || fail_up "site-audit --help missing usage"
+
+audit_clean="$tmp/audit-clean"
+mkdir -p "$audit_clean/assets"
+cat > "$audit_clean/index.html" <<'EOF'
+<!doctype html>
+<html><head>
+<title>Clean site</title>
+<meta name="description" content="A clean fixture page.">
+<meta property="og:title" content="Clean site">
+<meta property="og:description" content="A clean fixture page.">
+<meta property="og:image" content="/assets/pixel.png">
+</head><body><a href="/assets/pixel.png">image</a><img src="/assets/pixel.png" alt=""></body></html>
+EOF
+dd if=/dev/zero of="$audit_clean/assets/pixel.png" bs=1024 count=2 status=none
+cat > "$audit_clean/sitemap.xml" <<'EOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://example.test/</loc></url></urlset>
+EOF
+node "$ROOT/bin/site-audit.mjs" --dir "$audit_clean" > "$tmp/audit-clean.out" || fail_up "site-audit failed on clean fixture"
+grep -Eq '^CHECK[[:space:]]+STATUS[[:space:]]+DETAILS$' "$tmp/audit-clean.out" || fail_up "site-audit table header missing"
+for audit_check in internal-links titles descriptions og-tags images sitemap; do
+    grep -Eq "^$audit_check[[:space:]]+ok" "$tmp/audit-clean.out" || fail_up "site-audit clean fixture did not pass $audit_check"
+done
+
+# The image limit is configurable and an over-limit image is an error.
+if node "$ROOT/bin/site-audit.mjs" --dir "$audit_clean" --max-image-kb 1 > "$tmp/audit-limit.out" 2>&1; then
+    fail_up "site-audit passed with an image over --max-image-kb"
+fi
+grep -Eq '^images[[:space:]]+error' "$tmp/audit-limit.out" || fail_up "site-audit did not flag the over-limit image"
+
+# Fault fixture: one missing link, one page without a title, one page without
+# a meta description, one page without all og tags, one oversized image and
+# no sitemap.xml.
+audit_bad="$tmp/audit-bad"
+mkdir -p "$audit_bad/assets"
+cat > "$audit_bad/index.html" <<'EOF'
+<!doctype html>
+<html><head><title>Broken site</title></head><body><a href="/missing.html">gone</a><img src="/assets/hero.png" alt=""></body></html>
+EOF
+cat > "$audit_bad/no-title.html" <<'EOF'
+<!doctype html>
+<html><head><meta name="description" content="No title here."><meta property="og:title" content="x"><meta property="og:description" content="x"><meta property="og:image" content="/assets/hero.png"></head><body>page</body></html>
+EOF
+dd if=/dev/zero of="$audit_bad/assets/hero.png" bs=1024 count=600 status=none
+if node "$ROOT/bin/site-audit.mjs" --dir "$audit_bad" > "$tmp/audit-bad.out" 2> "$tmp/audit-bad.err"; then
+    fail_up "site-audit passed on the fault fixture"
+fi
+grep -Eq '^internal-links[[:space:]]+error[[:space:]]+.*index\.html -> /missing\.html' "$tmp/audit-bad.out" || fail_up "site-audit did not flag the missing internal link"
+grep -Eq '^titles[[:space:]]+error[[:space:]]+.*no-title\.html' "$tmp/audit-bad.out" || fail_up "site-audit did not flag the missing title"
+grep -Eq '^descriptions[[:space:]]+error[[:space:]]+.*index\.html' "$tmp/audit-bad.out" || fail_up "site-audit did not flag the missing meta description"
+grep -Eq '^og-tags[[:space:]]+error[[:space:]]+.*index\.html' "$tmp/audit-bad.out" || fail_up "site-audit did not flag the missing og tags"
+grep -Eq '^images[[:space:]]+error[[:space:]]+.*hero\.png' "$tmp/audit-bad.out" || fail_up "site-audit did not flag the oversized image"
+grep -Eq '^sitemap[[:space:]]+error[[:space:]]+.*missing' "$tmp/audit-bad.out" || fail_up "site-audit did not flag the missing sitemap"
+
+echo "site-audit ok"
+
 echo "web-kit selftest passed"

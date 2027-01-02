@@ -76,3 +76,16 @@ The reusable workflow:
 | leaving-cert-study | `4430fb061c0fb041f805b390abd116b98fec2e53` |
 | leaving-cert-study-rushed | `70584b63fab2c449d8ca80f0f48a9c032cd2cc22` |
 | English-Read | `4430fb061c0fb041f805b390abd116b98fec2e53` |
+
+## Release sync guard
+
+`.github/workflows/release-sync.yml` runs every six hours and on manual
+`workflow_dispatch`. It calls the shared android-kit release guard in kit mode.
+It fails when release tag `v0.1.0` no longer targets the kit-check pin
+`4430fb061c0fb041f805b390abd116b98fec2e53`, when the pin is not in `main`
+history, or when `main` CI has a red check.
+
+Read the failure from the `::error::release-sync:` lines in the job log or the
+job summary. To fix a moved tag, restore `v0.1.0` to the pinned commit. To move
+the pin, update the pin commit and the tag together, then update the adopter
+`kit_commit` values and docs.

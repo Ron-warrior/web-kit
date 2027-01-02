@@ -1,0 +1,21 @@
+name: Release sync guard
+
+on:
+  schedule:
+    - cron: "47 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  checks: read
+  statuses: read
+
+jobs:
+  guard:
+    uses: Ron-warrior/android-kit/.github/workflows/release-sync.yml@e5c0d4c756a217fb66c8b9f9588f3e185009df4a
+    with:
+      mode: kit
+      repo: Ron-warrior/web-kit
+      release_tag: v0.1.0
+      expected_commit: 4430fb061c0fb041f805b390abd116b98fec2e53
+      kit_ref: e5c0d4c756a217fb66c8b9f9588f3e185009df4a

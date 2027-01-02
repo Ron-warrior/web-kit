@@ -75,6 +75,80 @@ jobs:
           else
             echo "pinned web-kit commit: $KIT_COMMIT"
           fi
+      - name: Check pinned version against newest kit tag
+        env:
+          KIT_COMMIT: ${{ inputs.kit_commit }}
+          KIT_REF: ${{ inputs.kit_ref }}
+        run: |
+          set -euo pipefail
+          kit_repo="Ron-warrior/web-kit"
+          kit_name="web-kit"
+          tags_raw="$(git ls-remote --tags "https://github.com/${kit_repo}.git" 'refs/tags/v*')"
+          declare -A tag_sha=()
+          while read -r sha ref; do
+            [ -n "$sha" ] || continue
+            name="${ref#refs/tags/}"
+            case "$name" in
+              *^{})
+                name="${name%^{}}"
+                tag_sha["$name"]="$sha"
+                ;;
+              *)
+                if [ -z "${tag_sha[$name]:-}" ]; then
+                  tag_sha["$name"]="$sha"
+                fi
+                ;;
+            esac
+          done <<< "$tags_raw"
+          if [ "${#tag_sha[@]}" -eq 0 ]; then
+            echo "::error::${kit_name} has no version tags to compare with pinned ref" >&2
+            exit 1
+          fi
+          mapfile -t tags < <(printf '%s\n' "${!tag_sha[@]}" | sort -V)
+          last_index=$(( ${#tags[@]} - 1 ))
+          latest_tag="${tags[$last_index]}"
+          if ! [[ "$latest_tag" =~ ^v([0-9]+)\.([0-9]+)\. ]]; then
+            echo "::error::${kit_name} newest tag is not a version tag: $latest_tag" >&2
+            exit 1
+          fi
+          latest_line="v${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
+          echo "newest ${kit_name} tag: $latest_tag"
+          if [ -n "$KIT_REF" ]; then
+            pinned="$KIT_REF"
+            echo "pinned ${kit_name} ref: $pinned"
+            if [ -z "${tag_sha[$pinned]:-}" ]; then
+              echo "::error::unknown ${kit_name} pinned ref $pinned is not a known tag; newest kit tag is $latest_tag" >&2
+              exit 1
+            fi
+            if [[ ! "$pinned" =~ ^v([0-9]+)\.([0-9]+)\. ]]; then
+              echo "::error::${kit_name} pinned ref $pinned is not a version tag; newest kit tag is $latest_tag" >&2
+              exit 1
+            fi
+            pin_line="v${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
+            if [ "$pin_line" != "$latest_line" ]; then
+              echo "::error::${kit_name} pinned ref $pinned is far behind newest kit tag $latest_tag (pinned line $pin_line, newest line $latest_line); upgrade with docs/UPGRADE.md" >&2
+              exit 1
+            fi
+            echo "pinned ${kit_name} ref is on the newest release line: $pin_line"
+          else
+            pinned="$KIT_COMMIT"
+            echo "pinned ${kit_name} ref: $pinned"
+            pin_tag=""
+            for tag in "${tags[@]}"; do
+              if [[ "$tag" =~ ^v([0-9]+)\.([0-9]+)\. ]]; then
+                tag_line="v${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
+                if [ "$tag_line" = "$latest_line" ] && [ "${tag_sha[$tag]}" = "$pinned" ]; then
+                  pin_tag="$tag"
+                  break
+                fi
+              fi
+            done
+            if [ -z "$pin_tag" ]; then
+              echo "::error::unknown ${kit_name} pinned ref $pinned is not the commit of a tag in newest kit tag line $latest_line (newest kit tag: $latest_tag); pin a tag or upgrade with docs/UPGRADE.md" >&2
+              exit 1
+            fi
+            echo "pinned ${kit_name} commit belongs to tag: $pin_tag"
+          fi
       - name: Check out web-kit at pinned ref
         uses: actions/checkout@v4
         with:

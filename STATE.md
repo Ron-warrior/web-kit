@@ -1,6 +1,6 @@
 # web-kit state
 
-Updated: 2027-01-01 (round 6, v0.3.0)
+Updated: 2027-01-02 (round 13)
 
 ## What it does
 
@@ -160,3 +160,24 @@ All three study sites now pin web-kit at
   `53207740020` (conclusion: `completed/success`); jobs `test` and `head` both
   success.
 - Package version remains `0.3.0`; runtime code is unchanged.
+
+## Round 13 (2027-01-02)
+
+- `.github/workflows/kit-check.yml` now resolves the pinned ref and the newest
+  kit tag (`sort -V`), fails on an unknown pinned tag, and fails when the
+  pinned major.minor line differs from the newest tag line. The error names
+  both refs (old `v0.1.0` reports `pinned ref v0.1.0 is far behind newest kit
+  tag v0.2.0 (pinned line v0.1, newest line v0.2)`; unknown `v9.9.9` reports
+  `unknown web-kit pinned ref v9.9.9 is not a known tag; newest kit tag is
+  v0.2.0`).
+- `docs/UPGRADE.md` added with the exact three upgrade steps and the build
+  check command.
+- Round 13 code commit: `5c12a84d2d80200dfd2121d219faa64dfb3722a7`.
+- Green runs on that commit: CI `53249761699` success; `kit-check.yml` on
+  `main` `53249819009` success.
+- Failure proof runs on the deleted test branch `test/kit-version-guard`:
+  old pin `v0.1.0` run `53249834631` failure; unknown pin `v9.9.9` run
+  `53249834680` failure.
+- Adopters still call `kit-check.yml@v0.2.0`; the version guard is on `main`
+  after `v0.2.0`, so it applies to callers pinning a newer tag or `main` (or
+  once a new kit tag is cut). The `v0.2.0` tag is unchanged.
